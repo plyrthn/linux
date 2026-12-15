@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * PICO Neo 3 (falconcv3) on Valve's kernel.
+ *
+ * The board is Qualcomm's "kona-iot MTP" design: the stock tree is the kona v2.1 base
+ * (soc_id 356, revision 2.1) with the MTP overlay, board-id 0x10008, the same base and board
+ * id as the PICO 4. Memory regions follow the headset's own stock base tree and its running
+ * kernel's /proc/iomem.
+ */
+
+/dts-v1/;
+
+#include <dt-bindings/arm/qcom,ids.h>
+#include "sm8250.dtsi"
+
+/ {
+	model = "PICO Neo 3 (falconcv3)";
+	compatible = "pico,falconcv3", "qcom,sm8250";
+	chassis-type = "embedded";
+
+	/* The ABL picks the base tree by SoC, the board comes from the dtbo overlay. */
+	qcom,msm-id = <QCOM_ID_SM8250 0x20001>;
+	qcom,board-id = <0 0>;
+
+	chosen {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+	};
+
+	reserved-memory {
+		/*
+		 * A RAM console that survives a warm reboot, as on the stock kernel
+		 * (ramoops_memreserve=2M, /proc/iomem has b0000000-b01fffff reserved).
+		 */
+		ramoops@b0000000 {
+			compatible = "ramoops";
+			reg = <0x0 0xb0000000 0x0 0x200000>;
+			console-size = <0x100000>;
+			pmsg-size = <0x100000>;
+			record-size = <0>;
+			no-map;
+		};
+
+		/* The stock tree's spss region (mainline's sits inside the stock adsp region). */
+		spss_region: memory@8c900000 {
+			reg = <0x0 0x8c900000 0x0 0x100000>;
+			no-map;
+		};
+
+		/* The ABL's boot splash, still scanned out when the kernel starts. */
+		cont_splash_region: memory@9c000000 {
+			reg = <0x0 0x9c000000 0x0 0x2300000>;
+			no-map;
+		};
+
+		dfps_data_region: memory@9e300000 {
+			reg = <0x0 0x9e300000 0x0 0x100000>;
+			no-map;
+		};
+	};
+};
+
+/delete-node/ &spss_mem;
+
+/* The stock tree's adsp carve-out is 40 MiB (mainline: 29 MiB). */
+&adsp_mem {
+	reg = <0x0 0x8a100000 0x0 0x2800000>;
+};
