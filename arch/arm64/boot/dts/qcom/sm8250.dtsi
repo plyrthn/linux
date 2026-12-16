@@ -943,7 +943,8 @@
 		};
 	};
 
-	soc: soc@0 {
+	/* the stock ABL looks this node up by its exact name, soc */
+	soc: soc {
 		#address-cells = <2>;
 		#size-cells = <2>;
 		ranges = <0 0 0 0 0x10 0>;

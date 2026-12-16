@@ -1,0 +1,270 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Empty nodes and labels for the stock dtbo overlays.
+ *
+ * The stock ABL merges the headset's dtbo onto the base tree before the kernel starts.
+ * That merge fails, and the ABL falls back to fastboot, when an overlay target label or
+ * its phandle is missing, so every label the overlay for this board uses exists here.
+ * Generated from the stock kona tree, none of these nodes have properties.
+ */
+
+&soc {
+	usb2_phy0: hsphy@88e3000 { };
+	qupv3_se15_i2c: i2c@884000 {
+		fsa4480: fsa4480@43 { };
+	};
+	qupv3_se1_i2c: i2c@984000 { };
+	qupv3_se5_i2c: i2c@994000 { };
+	qupv3_se13_i2c: i2c@a94000 { };
+	pinctrl@f000000 {
+		bt_en_sleep: bt_en_sleep { };
+		cam_sensor_6dof_vana_active: cam_sensor_6dof_vana_active { };
+		cam_sensor_6dof_vana_suspend: cam_sensor_6dof_vana_suspend { };
+		cam_sensor_6dof_vio_active: cam_sensor_6dof_vio_active { };
+		cam_sensor_6dof_vio_suspend: cam_sensor_6dof_vio_suspend { };
+		cam_sensor_active_6dofleft: cam_sensor_active_6dofleft { };
+		cam_sensor_active_6dofright: cam_sensor_active_6dofright { };
+		cam_sensor_active_etleft: cam_sensor_active_etleft { };
+		cam_sensor_active_etright: cam_sensor_active_etright { };
+		cam_sensor_active_pico_6dofleft: cam_sensor_active_pico_6dofleft { };
+		cam_sensor_active_pico_6dofright: cam_sensor_active_pico_6dofright { };
+		cam_sensor_et_vana_active: cam_sensor_et_vana_active { };
+		cam_sensor_et_vana_suspend: cam_sensor_et_vana_suspend { };
+		cam_sensor_et_vio_active: cam_sensor_et_vio_active { };
+		cam_sensor_et_vio_suspend: cam_sensor_et_vio_suspend { };
+		cam_sensor_mclk0_active: cam_sensor_mclk0_active { };
+		cam_sensor_mclk0_suspend: cam_sensor_mclk0_suspend { };
+		cam_sensor_mclk1_active: cam_sensor_mclk1_active { };
+		cam_sensor_mclk1_suspend: cam_sensor_mclk1_suspend { };
+		cam_sensor_mclk2_active: cam_sensor_mclk2_active { };
+		cam_sensor_mclk2_suspend: cam_sensor_mclk2_suspend { };
+		cam_sensor_mclk3_active: cam_sensor_mclk3_active { };
+		cam_sensor_mclk3_suspend: cam_sensor_mclk3_suspend { };
+		cam_sensor_mclk4_active: cam_sensor_mclk4_active { };
+		cam_sensor_mclk4_suspend: cam_sensor_mclk4_suspend { };
+		cam_sensor_mclk5_active: cam_sensor_mclk5_active { };
+		cam_sensor_mclk5_suspend: cam_sensor_mclk5_suspend { };
+		cam_sensor_mclk6_active: cam_sensor_mclk6_active { };
+		cam_sensor_mclk6_suspend: cam_sensor_mclk6_suspend { };
+		cam_sensor_suspend_6dofleft: cam_sensor_suspend_6dofleft { };
+		cam_sensor_suspend_6dofright: cam_sensor_suspend_6dofright { };
+		cam_sensor_suspend_etleft: cam_sensor_suspend_etleft { };
+		cam_sensor_suspend_etright: cam_sensor_suspend_etright { };
+		cam_sensor_suspend_pico_6dofleft: cam_sensor_suspend_pico_6dofleft { };
+		cam_sensor_suspend_pico_6dofright: cam_sensor_suspend_pico_6dofright { };
+		fan_pwm_test_active: fan_pwm_test_active { };
+		nfc {
+			nfc_clk_req_active: nfc_clk_req_active { };
+			nfc_clk_req_suspend: nfc_clk_req_suspend { };
+			nfc_enable_active: nfc_enable_active { };
+			nfc_enable_suspend: nfc_enable_suspend { };
+			nfc_int_active: nfc_int_active { };
+			nfc_int_suspend: nfc_int_suspend { };
+		};
+		pmx_sde {
+			sde_dsi1_active: sde_dsi1_active { };
+			sde_dsi1_suspend: sde_dsi1_suspend { };
+			sde_dsi_active: sde_dsi_active { };
+			sde_dsi_suspend: sde_dsi_suspend { };
+		};
+		pmx_sde_te {
+			sde_te1_active: sde_te1_active { };
+			sde_te1_suspend: sde_te1_suspend { };
+		};
+		pmx_ts_active {
+			ts_active: ts_active { };
+		};
+		pmx_ts_int_suspend {
+			ts_int_suspend: ts_int_suspend { };
+		};
+		pmx_ts_reset_suspend {
+			ts_reset_suspend: ts_reset_suspend { };
+		};
+		pri_mi2s_sck {
+			pri_mi2s_sck_active: pri_mi2s_sck_active { };
+			pri_mi2s_sck_sleep: pri_mi2s_sck_sleep { };
+		};
+		pri_mi2s_sd0 {
+			pri_mi2s_sd0_active: pri_mi2s_sd0_active { };
+			pri_mi2s_sd0_sleep: pri_mi2s_sd0_sleep { };
+		};
+		pri_mi2s_sd1 {
+			pri_mi2s_sd1_active: pri_mi2s_sd1_active { };
+			pri_mi2s_sd1_sleep: pri_mi2s_sd1_sleep { };
+		};
+		pri_mi2s_ws {
+			pri_mi2s_ws_active: pri_mi2s_ws_active { };
+			pri_mi2s_ws_sleep: pri_mi2s_ws_sleep { };
+		};
+		sdc2_clk_off: sdc2_clk_off { };
+		sdc2_clk_on: sdc2_clk_on { };
+		sdc2_cmd_off: sdc2_cmd_off { };
+		sdc2_cmd_on: sdc2_cmd_on { };
+		sdc2_data_off: sdc2_data_off { };
+		sdc2_data_on: sdc2_data_on { };
+		sde_dp_aux_active: sde_dp_aux_active { };
+		sde_dp_aux_suspend: sde_dp_aux_suspend { };
+		sde_dp_usbplug_cc_active: sde_dp_usbplug_cc_active { };
+		sde_dp_usbplug_cc_suspend: sde_dp_usbplug_cc_suspend { };
+		spkr_1_sd_n {
+			spkr_1_sd_n_active: spkr_1_sd_n_active { };
+			spkr_1_sd_n_sleep: spkr_1_sd_n_sleep { };
+		};
+		spkr_2_sd_n {
+			spkr_2_sd_n_active: spkr_2_sd_n_active { };
+			spkr_2_sd_n_sleep: spkr_2_sd_n_sleep { };
+		};
+		storage_cd: storage_cd { };
+		tert_mi2s_sck {
+			tert_mi2s_sck_active: tert_mi2s_sck_active { };
+			tert_mi2s_sck_sleep: tert_mi2s_sck_sleep { };
+		};
+		tert_mi2s_sd0 {
+			tert_mi2s_sd0_active: tert_mi2s_sd0_active { };
+			tert_mi2s_sd0_sleep: tert_mi2s_sd0_sleep { };
+		};
+		tert_mi2s_ws {
+			tert_mi2s_ws_active: tert_mi2s_ws_active { };
+			tert_mi2s_ws_sleep: tert_mi2s_ws_sleep { };
+		};
+		tlmm_app_key_active: tlmm_app_key_active { };
+		tlmm_app_key_suspend: tlmm_app_key_suspend { };
+		tlmm_gpio116_hw_version_active: tlmm_gpio116_hw_version_active { };
+		tlmm_gpio116_hw_version_suspend: tlmm_gpio116_hw_version_suspend { };
+		tlmm_gpio117_hw_version_active: tlmm_gpio117_hw_version_active { };
+		tlmm_gpio117_hw_version_suspend: tlmm_gpio117_hw_version_suspend { };
+		tlmm_gpio22_hw_version_active: tlmm_gpio22_hw_version_active { };
+		tlmm_gpio22_hw_version_suspend: tlmm_gpio22_hw_version_suspend { };
+		tlmm_gpio41_hw_version_active: tlmm_gpio41_hw_version_active { };
+		tlmm_gpio41_hw_version_suspend: tlmm_gpio41_hw_version_suspend { };
+		us_euro_gpios_active: us_euro_gpios_active { };
+		us_euro_gpios_sleep: us_euro_gpios_sleep { };
+		vxr7200_plugin_active: vxr7200_plugin_active { };
+		wcd938x_reset_active: wcd938x_reset_active { };
+		wcd938x_reset_sleep: wcd938x_reset_sleep { };
+	};
+	clock_camcc: qcom,camcc@ad00000 { };
+	cam_cci0: qcom,cci@ac4f000 { };
+	cam_cci1: qcom,cci@ac50000 { };
+	qcom,cpufreq-hw {
+		qcom,cpu-isolation {
+			cpu4_isolate: cpu4-isolate { };
+			cpu5_isolate: cpu5-isolate { };
+			cpu6_isolate: cpu6-isolate { };
+			cpu7_isolate: cpu7-isolate { };
+		};
+	};
+	sde_dp: qcom,dp_display@ae90000 { };
+	ufs_phy_gdsc: qcom,gdsc@177004 { };
+	titan_top_gdsc: qcom,gdsc@ad0c144 { };
+	msm_gpu: qcom,kgsl-3d0@3d00000 { };
+	mdss_dsi_phy0: qcom,mdss_dsi_phy0@ae94400 { };
+	mdss_dsi_phy1: qcom,mdss_dsi_phy1@ae96400 { };
+	mdss_dsi0_pll: qcom,mdss_dsi_pll@ae94900 { };
+	mdss_dsi1_pll: qcom,mdss_dsi_pll@ae96900 { };
+	audio_apr: qcom,msm-audio-apr {
+		q6core: qcom,q6core-audio {
+			bolero: bolero-cdc { };
+			kona_snd: sound { };
+			lpass_audio_hw_vote: vote_lpass_audio_hw { };
+			lpass_core_hw_vote: vote_lpass_core_hw { };
+		};
+	};
+	qcom,msm-dai-cdc-dma {
+		va_cdc_dma_0_tx: qcom,msm-dai-va-cdc-dma-0-tx { };
+	};
+	qcom,msm-dai-mi2s {
+		dai_mi2s0: qcom,msm-dai-q6-mi2s-prim { };
+		dai_mi2s2: qcom,msm-dai-q6-mi2s-tert { };
+	};
+	eud: qcom,msm-eud@ff0000 { };
+	stub_codec: qcom,msm-stub-codec { };
+	qupv3_se17_4uart: qcom,qup_uart@88c000 { };
+	qupv3_se6_4uart: qcom,qup_uart@998000 { };
+	qupv3_se12_2uart: qcom,qup_uart@a90000 { };
+	sde_rscc: qcom,sde_rscc@af20000 { };
+	spmi_debug_bus: qcom,spmi-debug@6b0f000 { };
+	wil6210: qcom,wil6210 { };
+	rsc@18200000 {
+		clock_rpmh: qcom,rpmhclk { };
+		rpmh-regulator-bobc1 {
+			BOB: pm8150a_bob: regulator-pm8150a-bob { };
+		};
+		rpmh-regulator-ldoa13 {
+			pm8150_l13: regulator-pm8150-l13 { };
+		};
+		rpmh-regulator-ldoa14 {
+			pm8150_l14: regulator-pm8150-l14 { };
+		};
+		rpmh-regulator-ldoa16 {
+			pm8150_l16: regulator-pm8150-l16 { };
+		};
+		rpmh-regulator-ldoa17 {
+			pm8150_l17: regulator-pm8150-l17 { };
+		};
+		rpmh-regulator-ldoa2 {
+			pm8150_l2: regulator-pm8150-l2 { };
+		};
+		rpmh-regulator-ldoa5 {
+			pm8150_l5: regulator-pm8150-l5 { };
+		};
+		rpmh-regulator-ldoa6 {
+			pm8150_l6: regulator-pm8150-l6 { };
+		};
+		rpmh-regulator-ldoa9 {
+			pm8150_l9: regulator-pm8150-l9 { };
+		};
+		rpmh-regulator-ldoc1 {
+			pm8150a_l1: regulator-pm8150a-l1 { };
+		};
+		rpmh-regulator-ldoc10 {
+			pm8150a_l10: regulator-pm8150a-l10 { };
+		};
+		rpmh-regulator-ldoc11 {
+			pm8150a_l11: regulator-pm8150a-l11 { };
+		};
+		rpmh-regulator-ldoc6 {
+			pm8150a_l6: regulator-pm8150a-l6 { };
+		};
+		rpmh-regulator-ldoc8 {
+			pm8150a_l8: regulator-pm8150a-l8 { };
+		};
+		rpmh-regulator-ldoc9 {
+			pm8150a_l9: regulator-pm8150a-l9 { };
+		};
+		rpmh-regulator-ldof5 {
+			pm8009_l5: regulator-pm8009-l5 { };
+		};
+		rpmh-regulator-ldof6 {
+			pm8009_l6: regulator-pm8009-l6 { };
+		};
+		rpmh-regulator-ldof7 {
+			pm8009_l7: regulator-pm8009-l7 { };
+		};
+		rpmh-regulator-smpa4 {
+			S4A: pm8150_s4: regulator-pm8150-s4 { };
+		};
+		rpmh-regulator-smpa5 {
+			pm8150_s5: regulator-pm8150-s5 { };
+		};
+		rpmh-regulator-smpa6 {
+			pm8150_s6: regulator-pm8150-s6 { };
+		};
+		rpmh-regulator-smpc8 {
+			pm8150a_s8: regulator-pm8150a-s8 { };
+		};
+		rpmh-regulator-smpf2 {
+			pm8009_s2: regulator-pm8009-s2 { };
+		};
+	};
+	qupv3_se19_spi: spi@894000 { };
+	usb0: ssusb@a600000 { };
+	usb1: ssusb@a800000 { };
+	thermal_zones: thermal-zones { };
+	ufshc_mem: ufshc@1d84000 { };
+	ufsphy_mem: ufsphy_mem@1d87000 { };
+};
+
+/ {
+	vendor: vendor { };
+};

@@ -15,6 +15,7 @@
 #include <dt-bindings/regulator/qcom,rpmh-regulator.h>
 #include "sm8250.dtsi"
 #include "pm8150.dtsi"
+#include "sm8250-pico-neo3-falconcv3-abl.dtsi"
 
 / {
 	model = "PICO Neo 3 (falconcv3)";
@@ -29,6 +30,32 @@
 		#address-cells = <2>;
 		#size-cells = <2>;
 		ranges;
+		bootargs = "rcupdate.rcu_expedited=1 rcu_nocbs=0-7";
+	};
+
+	/* The ABL rewrites the vendor partition path and checks vbmeta from this node. */
+	firmware {
+		android {
+			compatible = "android,firmware";
+
+			vbmeta {
+				compatible = "android,vbmeta";
+				parts = "vbmeta,boot,system,vendor,dtbo,recovery";
+			};
+
+			fstab {
+				compatible = "android,fstab";
+
+				vendor {
+					compatible = "android,vendor";
+					dev = "/dev/block/platform/soc/1d84000.ufshc/by-name/vendor";
+					type = "ext4";
+					mnt_flags = "ro,barrier=1,discard";
+					fsmgr_flags = "wait,avb";
+					status = "ok";
+				};
+			};
+		};
 	};
 
 	reserved-memory {
@@ -58,12 +85,12 @@
 		};
 
 		/* The ABL's boot splash, still scanned out when the kernel starts. */
-		cont_splash_region: memory@9c000000 {
+		cont_splash_region: cont_splash_region@9c000000 {
 			reg = <0x0 0x9c000000 0x0 0x2300000>;
 			no-map;
 		};
 
-		dfps_data_region: memory@9e300000 {
+		dfps_data_region: dfps_data_region@9e300000 {
 			reg = <0x0 0x9e300000 0x0 0x100000>;
 			no-map;
 		};
