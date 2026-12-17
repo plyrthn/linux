@@ -57,6 +57,10 @@ static const struct drm_display_mode panel_mode = {
 	.height_mm = 120,
 };
 
+static int first_light = 1;
+module_param(first_light, int, 0444);
+MODULE_PARM_DESC(first_light, "resend the on commands over running video at enable");
+
 static int cmd_links = 1;
 module_param(cmd_links, int, 0444);
 MODULE_PARM_DESC(cmd_links, "DSI links that get the on commands (stock: the master only)");
@@ -173,6 +177,9 @@ static int neo3_enable(struct drm_panel *panel)
 {
 	struct neo3_panel *ctx = to_neo3_panel(panel);
 	int i;
+
+	if (!first_light)
+		return 0;
 
 	/* First light, as on the PICO 4: the on commands go out again over the running video, light off. */
 	neo3_leds(ctx, 0);
