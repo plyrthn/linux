@@ -160,6 +160,12 @@ static int neo3_enable(struct drm_panel *panel)
 
 	msleep(100);
 	for (i = 0; i < 2; i++) {
+		mipi_dsi_dcs_exit_sleep_mode(ctx->dsi[i]);
+		msleep(120);
+		mipi_dsi_dcs_set_display_on(ctx->dsi[i]);
+		msleep(20);
+	}
+	for (i = 0; i < 2; i++) {
 		u8 mode = 0;
 		int err = mipi_dsi_dcs_get_power_mode(ctx->dsi[i], &mode);
 
