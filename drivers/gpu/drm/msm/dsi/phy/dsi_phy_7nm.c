@@ -953,6 +953,10 @@ static void dsi_phy_hw_v4_0_lane_settings(struct msm_dsi_phy *phy)
 	}
 }
 
+static int stock_phy;
+module_param(stock_phy, int, 0444);
+MODULE_PARM_DESC(stock_phy, "test: the panel's own DPHY timing bytes");
+
 static int dsi_7nm_phy_enable(struct msm_dsi_phy *phy,
 			      struct msm_dsi_phy_clk_request *clk_req)
 {
@@ -979,6 +983,19 @@ static int dsi_7nm_phy_enable(struct msm_dsi_phy *phy,
 		DRM_DEV_ERROR(&phy->pdev->dev,
 			      "%s: PHY timing calculation failed\n", __func__);
 		return -EINVAL;
+	}
+
+	if (stock_phy) {
+		timing->clk_zero = 0x25;
+		timing->clk_prepare = 0x0a;
+		timing->clk_trail = 0x0a;
+		timing->hs_exit = 0x1b;
+		timing->hs_zero = 0x25;
+		timing->hs_prepare = 0x0a;
+		timing->hs_trail = 0x0a;
+		timing->hs_rqst = 0x0a;
+		timing->shared_timings.clk_pre = 0x1f;
+		timing->shared_timings.clk_post = 0x0f;
 	}
 
 	if (dsi_phy_hw_v4_0_is_pll_on(phy))

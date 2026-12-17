@@ -979,6 +979,21 @@ static void dsi_update_dsc_timing(struct msm_dsi_host *msm_host, bool is_cmd_mod
 	}
 }
 
+static int dsi_flush;
+module_param(dsi_flush, int, 0444);
+MODULE_PARM_DESC(dsi_flush, "test: latch the video timing as the stock tree does");
+
+static void dsi_latch_timing(struct msm_dsi_host *msm_host)
+{
+	if (!dsi_flush)
+		return;
+	/* register offsets here are the stock ones minus 4 */
+	dsi_write(msm_host, 0x1e4, 0);		/* timing double buffer off */
+	dsi_write(msm_host, REG_DSI_HS_TIMER_CTRL, 0x3fd08);
+	dsi_write(msm_host, 0xa0, 0x10100);	/* MISR video ctrl */
+	dsi_write(msm_host, 0x1e0, 1);		/* timing flush */
+}
+
 static void dsi_timing_setup(struct msm_dsi_host *msm_host, bool is_bonded_dsi)
 {
 	struct drm_display_mode *mode = msm_host->mode;
@@ -1112,6 +1127,7 @@ static void dsi_timing_setup(struct msm_dsi_host *msm_host, bool is_bonded_dsi)
 			DSI_CMD_MDP_STREAM0_TOTAL_H_TOTAL(hdisplay) |
 			DSI_CMD_MDP_STREAM0_TOTAL_V_TOTAL(mode->vdisplay));
 	}
+	dsi_latch_timing(msm_host);
 }
 
 /* modified from dsi_timing_setup(), the only difference is how to get mode */
@@ -1242,6 +1258,7 @@ void dsi_timing_hack(struct mipi_dsi_host *host, bool is_bonded_dsi,
 			DSI_CMD_MDP_STREAM0_TOTAL_H_TOTAL(hdisplay) |
 			DSI_CMD_MDP_STREAM0_TOTAL_V_TOTAL(mode->vdisplay));
 	}
+	dsi_latch_timing(msm_host);
 }
 
 static void dsi_sw_reset(struct msm_dsi_host *msm_host)
