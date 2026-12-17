@@ -2210,6 +2210,10 @@ static void dpu_encoder_dsc_pipe_cfg(struct dpu_hw_ctl *ctl,
 		ctl->ops.update_pending_flush_dsc(ctl, hw_dsc->idx);
 }
 
+static int dsc_split;
+module_param(dsc_split, int, 0444);
+MODULE_PARM_DESC(dsc_split, "test: DSC split panel mode with the full panel width as picture, as the stock tree");
+
 static void dpu_encoder_prep_dsc(struct dpu_encoder_virt *dpu_enc,
 				 struct drm_dsc_config *dsc)
 {
@@ -2241,7 +2245,7 @@ static void dpu_encoder_prep_dsc(struct dpu_encoder_virt *dpu_enc,
 	for (i = 0; i < MAX_PHYS_ENCODERS_PER_VIRTUAL; i++)
 		if (dpu_enc->phys_encs[i])
 			num_intf++;
-	if (num_dsc > num_intf)
+	if (num_dsc > num_intf || dsc_split)
 		dsc_common_mode |= DSC_MODE_SPLIT_PANEL;
 	if (dpu_encoder_use_dsc_merge(enc_master->parent))
 		dsc_common_mode |= DSC_MODE_MULTIPLEX;
@@ -2253,6 +2257,16 @@ static void dpu_encoder_prep_dsc(struct dpu_encoder_virt *dpu_enc,
 
 	enc_ip_w = intf_ip_w / num_dsc;
 	initial_lines = dpu_encoder_dsc_initial_line_calc(dsc, enc_ip_w);
+
+	if (dsc_split) {
+		struct drm_dsc_config full = *dsc;
+
+		full.pic_width = dsc->pic_width * num_intf;
+		for (i = 0; i < num_dsc; i++)
+			dpu_encoder_dsc_pipe_cfg(ctl, hw_dsc[i], hw_pp[i],
+						 &full, dsc_common_mode, initial_lines);
+		return;
+	}
 
 	for (i = 0; i < num_dsc; i++)
 		dpu_encoder_dsc_pipe_cfg(ctl, hw_dsc[i], hw_pp[i],

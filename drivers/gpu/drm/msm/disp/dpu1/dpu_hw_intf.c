@@ -100,6 +100,10 @@
 #define INTF_CFG2_DCE_DATA_COMPRESS     BIT(12)
 
 
+static int no_data_hctl;
+module_param(no_data_hctl, int, 0444);
+MODULE_PARM_DESC(no_data_hctl, "test: leave the DSI data window registers at zero, as the stock tree");
+
 static void dpu_hw_intf_setup_timing_engine(struct dpu_hw_intf *intf,
 		const struct dpu_hw_intf_timing_params *p,
 		const struct msm_format *fmt)
@@ -206,6 +210,8 @@ static void dpu_hw_intf_setup_timing_engine(struct dpu_hw_intf *intf,
 	hsync_data_end_x =  hsync_start_x + data_width - 1;
 
 	display_data_hctl = (hsync_data_end_x << 16) | hsync_data_start_x;
+	if (no_data_hctl && !dp_intf)
+		display_data_hctl = 0;
 
 	if (dp_intf) {
 		/* DP timing adjustment */
