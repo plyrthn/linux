@@ -152,6 +152,14 @@
 			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
 		};
 
+		/* The display panel's VDDIO (the stock panel supply table: 1.8 V). */
+		vreg_l14a_1p8: ldo14 {
+			regulator-name = "vreg_l14a_1p8";
+			regulator-min-microvolt = <1800000>;
+			regulator-max-microvolt = <1800000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+
 		/* UFS 3.1 VCC: the stock range is 2.496 to 3.008 V. */
 		vreg_l17a_2p5: ldo17 {
 			regulator-name = "vreg_l17a_2p5";
@@ -233,3 +241,125 @@
 	vdda-phy-supply = <&vreg_l9a_1p2>;
 	vdda-pll-supply = <&vreg_l18a_0p9>;
 };
+
+/* The display's 5.5 V analog supply, a GPIO-switched regulator in the stock tree (display_panel_avdd). */
+/ {
+	vreg_panel_avdd: regulator-panel-avdd {
+		compatible = "regulator-fixed";
+		regulator-name = "display_panel_avdd";
+		regulator-min-microvolt = <5500000>;
+		regulator-max-microvolt = <5500000>;
+		gpio = <&tlmm 71 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		startup-delay-us = <233>;
+	};
+};
+
+&tlmm {
+	/*
+	 * The VXR7200 bridge stays off and the MIPI switch on the SoC's side, as the stock standalone
+	 * route leaves them: reset (91), 3.3 V (14), 1.0 V (15), 1.8 V (23) and the switch (64), all low.
+	 */
+	vxr7200-off-hog {
+		gpio-hog;
+		gpios = <91 GPIO_ACTIVE_HIGH>, <14 GPIO_ACTIVE_HIGH>, <15 GPIO_ACTIVE_HIGH>,
+			<23 GPIO_ACTIVE_HIGH>, <64 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "vxr7200-off";
+	};
+
+	/* The stock panel pins: the reset (75) and its neighbour 60, driven at 8 mA. */
+	display_reset_default: display-reset-default-state {
+		pins = "gpio75", "gpio60";
+		function = "gpio";
+		drive-strength = <8>;
+		bias-disable;
+	};
+};
+
+&mdss {
+	status = "okay";
+};
+
+/* One Sharp 493 panel on both DSI links, as one bonded output: the first link is the master. */
+&mdss_dsi0 {
+	vdda-supply = <&vreg_l9a_1p2>;
+	qcom,dual-dsi-mode;
+	qcom,master-dsi;
+	status = "okay";
+
+	display_panel: panel@0 {
+		compatible = "pico,falconcv3-sharp493";
+		reg = <0>;
+
+		reset-gpios = <&tlmm 75 GPIO_ACTIVE_LOW>;
+		backlight-gpios = <&tlmm 144 GPIO_ACTIVE_HIGH>, <&tlmm 140 GPIO_ACTIVE_HIGH>;
+		pinctrl-0 = <&display_reset_default>;
+		pinctrl-names = "default";
+
+		vddio-supply = <&vreg_l14a_1p8>;
+		avdd-supply = <&vreg_panel_avdd>;
+
+		ports {
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			port@0 {
+				reg = <0>;
+				panel_in0: endpoint {
+					remote-endpoint = <&mdss_dsi0_out>;
+				};
+			};
+
+			port@1 {
+				reg = <1>;
+				panel_in1: endpoint {
+					remote-endpoint = <&mdss_dsi1_out>;
+				};
+			};
+		};
+	};
+};
+
+&mdss_dsi0_out {
+	remote-endpoint = <&panel_in0>;
+	data-lanes = <0 1 2 3>;
+};
+
+&mdss_dsi0_phy {
+	vdds-supply = <&vreg_l5a_0p88>;
+	status = "okay";
+};
+
+&mdss_dsi1 {
+	vdda-supply = <&vreg_l9a_1p2>;
+	qcom,dual-dsi-mode;
+	assigned-clocks = <&dispcc DISP_CC_MDSS_BYTE1_CLK_SRC>, <&dispcc DISP_CC_MDSS_PCLK1_CLK_SRC>;
+	assigned-clock-parents = <&mdss_dsi0_phy DSI_BYTE_PLL_CLK>, <&mdss_dsi0_phy DSI_PIXEL_PLL_CLK>;
+	status = "okay";
+};
+
+&mdss_dsi1_out {
+	remote-endpoint = <&panel_in1>;
+	data-lanes = <0 1 2 3>;
+};
+
+&mdss_dsi1_phy {
+	vdds-supply = <&vreg_l5a_0p88>;
+	status = "okay";
+};
+
+/* The Adreno 650 with PICO's signed zap shader from the stock vendor firmware. */
+&gmu {
+	status = "okay";
+};
+
+&gpu {
+	status = "okay";
+};
+
+&gpu_zap_shader {
+	firmware-name = "qcom/sm8250/pico/falconcv3/a650_zap.mdt";
+};
+
+#include "sm8250-pico-neo3-falconcv3-panel.dtsi"

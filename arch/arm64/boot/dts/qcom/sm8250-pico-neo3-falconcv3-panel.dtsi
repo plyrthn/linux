@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// The panel's power-on and power-off commands, from the stock board overlay's "sharp 493 120
+// new video mode" panel (qcom,mdss-dsi-on-command, qcom,mdss-dsi-off-command), unchanged.
+
+&display_panel {
+	pico,on-command = [23 01 00 00 00 00 02 b0 00 29 01 00 00 00 00 02 f1 00 29 01 00 00 00 00 02 ee 04 29 01 00 00 00 00 02 f1 12 29 01 00 00 00 00 02 c6 40 29 01 00 00 00 00 11 b9 0c f4 01 18 00 00 00 00 05 b4 01 18 00 00 00 00 29 01 00 00 00 00 09 c0 47 86 0d 00 0e 50 00 09 29 01 00 00 00 00 02 d6 00 29 01 00 00 00 00 5f e6 11 00 00 89 30 80 0e 50 07 80 00 10 01 e0 01 e0 02 00 01 f0 00 20 01 6d 00 06 00 0c 06 67 07 27 18 00 10 f0 03 0c 20 00 06 0b 0b 33 0e 1c 2a 38 46 54 62 69 70 77 79 7b 7d 7e 01 02 01 00 09 40 09 be 19 fc 19 fa 19 f8 1a 38 1a 78 1a b6 2a f6 2b 34 2b 74 3b 74 6b f4 00 00 00 00 00 00 39 01 00 00 00 00 02 35 00 39 01 00 00 00 00 02 03 01 05 01 00 00 78 00 01 29 05 01 00 00 78 00 01 11];
+	pico,off-command = [05 01 00 00 32 00 02 28 00 05 01 00 00 78 00 02 10 00];
+};

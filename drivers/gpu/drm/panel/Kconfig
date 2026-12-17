@@ -370,6 +370,15 @@ config DRM_PANEL_JADARD_JD9365DA_H3
 	  WXGA MIPI DSI panel. The panel support TFT dot matrix LCD with
 	  800RGBx1280 dots at maximum.
 
+config DRM_PANEL_PICO_NEO3_SHARP493
+	tristate "PICO Neo 3 Sharp 493 DSI panel"
+	depends on OF && GPIOLIB
+	depends on DRM_MIPI_DSI
+	help
+	  Say Y here if you want to enable support for the PICO Neo 3's
+	  Sharp 493 LCD. The panel has a 1920x3664 resolution and takes
+	  its picture with DSC over two MIPI DSI links.
+
 config DRM_PANEL_JDI_LPM026M648C
 	tristate "JDI LPM026M648C DSI panel"
 	depends on OF && GPIOLIB

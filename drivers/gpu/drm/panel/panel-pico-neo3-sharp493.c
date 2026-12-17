@@ -1,0 +1,358 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * The PICO Neo 3's display: one Sharp 4.93" LCD of 1920x3664 fed by the SM8250's two DSI links, 960
+ * columns each, bonded as one output with DSC (four 480x16 slices per line, two on each link, 8 bits
+ * per component and per pixel), as the stock kernel drives it in its "sharp 493 120" mode.
+ *
+ * The panel's command sequences come from the device tree (pico,on-command and pico,off-command),
+ * copied from the stock board overlay in the downstream format: per command its data type, a "last"
+ * flag, the virtual channel, an acknowledge flag, the delay after it in ms, the payload length (big
+ * endian) and the payload. Every command goes to both links. The power-on sequence carries the
+ * panel's DSC picture parameter set in a vendor command (0xe6); probe compares it with the
+ * configuration given to the DSI host.
+ */
+
+#include <linux/delay.h>
+#include <linux/gpio/consumer.h>
+#include <linux/module.h>
+#include <linux/of.h>
+#include <linux/of_graph.h>
+#include <linux/regulator/consumer.h>
+#include <linux/unaligned.h>
+
+#include <drm/display/drm_dsc.h>
+#include <drm/display/drm_dsc_helper.h>
+#include <drm/drm_mipi_dsi.h>
+#include <drm/drm_modes.h>
+#include <drm/drm_panel.h>
+#include <drm/drm_probe_helper.h>
+
+#define PANEL_WIDTH	1920
+#define PANEL_HEIGHT	3664
+#define PPS_COMMAND	0xe6
+
+/* The stock timings of one link at 120 Hz; the bonded mode puts two side by side. */
+#define LINK_WIDTH	(PANEL_WIDTH / 2)
+#define HFP		56
+#define HSYNC		12
+#define HBP		44
+#define VFP		14
+#define VSYNC		1
+#define VBP		7
+
+static const struct drm_display_mode panel_mode = {
+	.clock = ((LINK_WIDTH + HFP + HSYNC + HBP) * 2) * (PANEL_HEIGHT + VFP + VSYNC + VBP) * 120 / 1000,
+	.hdisplay = PANEL_WIDTH,
+	.hsync_start = PANEL_WIDTH + HFP * 2,
+	.hsync_end = PANEL_WIDTH + (HFP + HSYNC) * 2,
+	.htotal = PANEL_WIDTH + (HFP + HSYNC + HBP) * 2,
+	.vdisplay = PANEL_HEIGHT,
+	.vsync_start = PANEL_HEIGHT + VFP,
+	.vsync_end = PANEL_HEIGHT + VFP + VSYNC,
+	.vtotal = PANEL_HEIGHT + VFP + VSYNC + VBP,
+	.width_mm = 63,
+	.height_mm = 120,
+};
+
+static const char * const supply_names[] = { "vddio", "avdd" };
+
+struct neo3_panel {
+	struct drm_panel panel;
+	struct device *dev;
+	struct mipi_dsi_device *dsi[2];
+	struct drm_dsc_config dsc;
+	struct regulator_bulk_data supplies[ARRAY_SIZE(supply_names)];
+	struct gpio_desc *reset;
+	struct gpio_descs *leds;
+	const u8 *on_cmds, *off_cmds;
+	int on_len, off_len;
+};
+
+static struct neo3_panel *to_neo3_panel(struct drm_panel *panel)
+{
+	return container_of(panel, struct neo3_panel, panel);
+}
+
+/* Each command with its exact data type, on both links, then its delay. */
+static int neo3_send(struct neo3_panel *ctx, const u8 *seq, int len, bool lpm)
+{
+	int pos = 0, i;
+
+	while (pos + 7 <= len) {
+		u16 size = get_unaligned_be16(&seq[pos + 5]);
+		struct mipi_dsi_msg msg = {
+			.type = seq[pos],
+			.flags = lpm ? MIPI_DSI_MSG_USE_LPM : 0,
+			.tx_len = size,
+			.tx_buf = &seq[pos + 7],
+		};
+
+		if (pos + 7 + size > len)
+			return -EINVAL;
+		for (i = 0; i < 2; i++) {
+			ssize_t ret = ctx->dsi[i]->host->ops->transfer(ctx->dsi[i]->host, &msg);
+
+			if (ret < 0) {
+				dev_err(ctx->dev, "command %02x %02x on link %d: %zd\n",
+					seq[pos], seq[pos + 7], i, ret);
+				return ret;
+			}
+		}
+		if (seq[pos + 4])
+			msleep(seq[pos + 4]);
+		pos += 7 + size;
+	}
+	return pos == len ? 0 : -EINVAL;
+}
+
+static void neo3_leds(struct neo3_panel *ctx, int value)
+{
+	int i;
+
+	for (i = 0; i < ctx->leds->ndescs; i++)
+		gpiod_direction_output(ctx->leds->desc[i], value);
+}
+
+static int neo3_prepare(struct drm_panel *panel)
+{
+	struct neo3_panel *ctx = to_neo3_panel(panel);
+	int ret, i;
+
+	/* One after the other in the stock order: the I/O rail, then the 5.5 V analog one. */
+	for (i = 0; i < ARRAY_SIZE(ctx->supplies); i++) {
+		ret = regulator_enable(ctx->supplies[i].consumer);
+		if (ret) {
+			while (--i >= 0)
+				regulator_disable(ctx->supplies[i].consumer);
+			return ret;
+		}
+		/* the stock supply table: 20 ms after vddio */
+		if (!i)
+			msleep(20);
+	}
+
+	/* The stock reset sequence: released 20 ms, held 20 ms, released 20 ms. */
+	gpiod_direction_output(ctx->reset, 0);
+	msleep(20);
+	gpiod_set_value_cansleep(ctx->reset, 1);
+	msleep(20);
+	gpiod_set_value_cansleep(ctx->reset, 0);
+	msleep(20);
+
+	ret = neo3_send(ctx, ctx->on_cmds, ctx->on_len, true);
+	for (i = 0; !ret && i < 2; i++) {
+		u8 mode = 0;
+		int err = mipi_dsi_dcs_get_power_mode(ctx->dsi[i], &mode);
+
+		dev_info(ctx->dev, "link %d power mode %#04x (%d)\n", i, mode, err);
+	}
+	if (ret) {
+		gpiod_set_value_cansleep(ctx->reset, 1);
+		regulator_bulk_disable(ARRAY_SIZE(ctx->supplies), ctx->supplies);
+	}
+	return ret;
+}
+
+static int neo3_enable(struct drm_panel *panel)
+{
+	neo3_leds(to_neo3_panel(panel), 1);
+	return 0;
+}
+
+static int neo3_disable(struct drm_panel *panel)
+{
+	neo3_leds(to_neo3_panel(panel), 0);
+	return 0;
+}
+
+static int neo3_unprepare(struct drm_panel *panel)
+{
+	struct neo3_panel *ctx = to_neo3_panel(panel);
+
+	/* The stock power-off commands go in high-speed mode. */
+	neo3_send(ctx, ctx->off_cmds, ctx->off_len, false);
+	gpiod_set_value_cansleep(ctx->reset, 1);
+	regulator_bulk_disable(ARRAY_SIZE(ctx->supplies), ctx->supplies);
+	return 0;
+}
+
+static int neo3_get_modes(struct drm_panel *panel, struct drm_connector *connector)
+{
+	struct drm_display_mode *mode = drm_mode_duplicate(connector->dev, &panel_mode);
+
+	if (!mode)
+		return -ENOMEM;
+	mode->type = DRM_MODE_TYPE_DRIVER | DRM_MODE_TYPE_PREFERRED;
+	drm_mode_set_name(mode);
+	drm_mode_probed_add(connector, mode);
+	connector->display_info.width_mm = mode->width_mm;
+	connector->display_info.height_mm = mode->height_mm;
+	return 1;
+}
+
+static const struct drm_panel_funcs neo3_panel_funcs = {
+	.prepare = neo3_prepare,
+	.enable = neo3_enable,
+	.disable = neo3_disable,
+	.unprepare = neo3_unprepare,
+	.get_modes = neo3_get_modes,
+};
+
+static int neo3_dsc_init(struct neo3_panel *ctx)
+{
+	struct drm_dsc_config *dsc = &ctx->dsc;
+	int ret;
+
+	*dsc = (struct drm_dsc_config) {
+		.dsc_version_major = 1,
+		.dsc_version_minor = 1,
+		.slice_height = 16,
+		.slice_width = 480,
+		.slice_count = 4,
+		.bits_per_component = 8,
+		.bits_per_pixel = 8 << 4,
+		.block_pred_enable = true,
+		.convert_rgb = true,
+		.pic_width = PANEL_WIDTH,
+		.pic_height = PANEL_HEIGHT,
+	};
+	drm_dsc_set_const_params(dsc);
+	drm_dsc_set_rc_buf_thresh(dsc);
+	ret = drm_dsc_setup_rc_params(dsc, DRM_DSC_1_1_PRE_SCR);
+	if (ret)
+		return ret;
+	dsc->initial_scale_value = drm_dsc_initial_scale_value(dsc);
+	dsc->line_buf_depth = dsc->bits_per_component + 1;
+	return drm_dsc_compute_rc_parameters(dsc);
+}
+
+/* The panel decodes with the parameter set of the stock sequence; the host must encode alike. */
+static void neo3_dsc_check(struct neo3_panel *ctx)
+{
+	struct drm_dsc_picture_parameter_set pps;
+	int pos = 0;
+
+	drm_dsc_pps_payload_pack(&pps, &ctx->dsc);
+	while (pos + 7 <= ctx->on_len) {
+		u16 size = get_unaligned_be16(&ctx->on_cmds[pos + 5]);
+		const u8 *payload = &ctx->on_cmds[pos + 7];
+
+		if (size > 1 && payload[0] == PPS_COMMAND) {
+			/* the stock command stops before the parameter set's zero padding */
+			int n = min_t(int, size - 1, sizeof(pps));
+
+			if (memcmp(&payload[1], &pps, n)) {
+				dev_warn(ctx->dev, "the DSC configuration differs from the panel's parameter set\n");
+				print_hex_dump(KERN_WARNING, "stock pps: ", DUMP_PREFIX_OFFSET, 16, 1,
+					       &payload[1], n, false);
+				print_hex_dump(KERN_WARNING, "host pps:  ", DUMP_PREFIX_OFFSET, 16, 1,
+					       &pps, n, false);
+			} else {
+				dev_info(ctx->dev, "DSC configuration matches the panel's parameter set\n");
+			}
+			return;
+		}
+		pos += 7 + size;
+	}
+	dev_warn(ctx->dev, "no DSC parameter set in the power-on sequence\n");
+}
+
+static int neo3_probe(struct mipi_dsi_device *dsi)
+{
+	struct device *dev = &dsi->dev;
+	const struct mipi_dsi_device_info info = { .type = "neo3-sharp493", .channel = 0 };
+	struct mipi_dsi_host *host1;
+	struct device_node *dsi1;
+	struct neo3_panel *ctx;
+	int ret, i;
+
+	ctx = devm_drm_panel_alloc(dev, struct neo3_panel, panel, &neo3_panel_funcs,
+				   DRM_MODE_CONNECTOR_DSI);
+	if (IS_ERR(ctx))
+		return PTR_ERR(ctx);
+	ctx->dev = dev;
+	/* The DSI links reach LP-11 before the panel is reset (the stock lp11-init). */
+	ctx->panel.prepare_prev_first = true;
+
+	ctx->on_cmds = of_get_property(dev->of_node, "pico,on-command", &ctx->on_len);
+	ctx->off_cmds = of_get_property(dev->of_node, "pico,off-command", &ctx->off_len);
+	if (!ctx->on_cmds || !ctx->off_cmds)
+		return dev_err_probe(dev, -EINVAL, "missing the panel's command sequences\n");
+
+	for (i = 0; i < ARRAY_SIZE(supply_names); i++)
+		ctx->supplies[i].supply = supply_names[i];
+	ret = devm_regulator_bulk_get(dev, ARRAY_SIZE(ctx->supplies), ctx->supplies);
+	if (ret)
+		return dev_err_probe(dev, ret, "supplies\n");
+
+	/* As the bootloader left them: its splash runs until the first modeset. */
+	ctx->reset = devm_gpiod_get(dev, "reset", GPIOD_ASIS);
+	if (IS_ERR(ctx->reset))
+		return dev_err_probe(dev, PTR_ERR(ctx->reset), "reset gpio\n");
+	ctx->leds = devm_gpiod_get_array(dev, "backlight", GPIOD_ASIS);
+	if (IS_ERR(ctx->leds))
+		return dev_err_probe(dev, PTR_ERR(ctx->leds), "backlight gpios\n");
+
+	dsi1 = of_graph_get_remote_node(dev->of_node, 1, -1);
+	if (!dsi1)
+		return dev_err_probe(dev, -ENODEV, "no second DSI link\n");
+	host1 = of_find_mipi_dsi_host_by_node(dsi1);
+	of_node_put(dsi1);
+	if (!host1)
+		return dev_err_probe(dev, -EPROBE_DEFER, "second DSI host\n");
+	ctx->dsi[0] = dsi;
+	ctx->dsi[1] = devm_mipi_dsi_device_register_full(dev, host1, &info);
+	if (IS_ERR(ctx->dsi[1]))
+		return dev_err_probe(dev, PTR_ERR(ctx->dsi[1]), "second DSI device\n");
+
+	ret = neo3_dsc_init(ctx);
+	if (ret)
+		return dev_err_probe(dev, ret, "DSC configuration\n");
+	neo3_dsc_check(ctx);
+
+	mipi_dsi_set_drvdata(dsi, ctx);
+	drm_panel_add(&ctx->panel);
+
+	for (i = 0; i < 2; i++) {
+		struct mipi_dsi_device *link = ctx->dsi[i];
+
+		link->lanes = 4;
+		link->format = MIPI_DSI_FMT_RGB888;
+		/* Non-burst with sync events, as the stock tree sets. */
+		link->mode_flags = MIPI_DSI_MODE_VIDEO | MIPI_DSI_CLOCK_NON_CONTINUOUS;
+		link->dsc = &ctx->dsc;
+		link->dsc_slice_per_pkt = 2;
+		ret = devm_mipi_dsi_attach(dev, link);
+		if (ret) {
+			drm_panel_remove(&ctx->panel);
+			return dev_err_probe(dev, ret, "attaching DSI link %d\n", i);
+		}
+	}
+	return 0;
+}
+
+static void neo3_remove(struct mipi_dsi_device *dsi)
+{
+	struct neo3_panel *ctx = mipi_dsi_get_drvdata(dsi);
+
+	drm_panel_remove(&ctx->panel);
+}
+
+static const struct of_device_id neo3_of_match[] = {
+	{ .compatible = "pico,falconcv3-sharp493" },
+	{ }
+};
+MODULE_DEVICE_TABLE(of, neo3_of_match);
+
+static struct mipi_dsi_driver neo3_panel_driver = {
+	.driver = {
+		.name = "panel-pico-neo3-sharp493",
+		.of_match_table = neo3_of_match,
+	},
+	.probe = neo3_probe,
+	.remove = neo3_remove,
+};
+module_mipi_dsi_driver(neo3_panel_driver);
+
+MODULE_DESCRIPTION("PICO Neo 3 display: one Sharp 493 panel on bonded DSI");
+MODULE_LICENSE("GPL");
