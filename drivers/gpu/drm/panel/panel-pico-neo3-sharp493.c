@@ -98,8 +98,13 @@ static int neo3_send(struct neo3_panel *ctx, const u8 *seq, int len, bool lpm)
 			.tx_buf = &seq[pos + 7],
 		};
 
+		static const u8 dsc_off[] = { 0x03, 0x00 };
+
 		if (pos + 7 + size > len)
 			return -EINVAL;
+		/* nodsc: the panel's DSC decoder goes off too (DCS 0x03 set_DSC) */
+		if ((nodsc == 1 || nodsc == 3) && size == 2 && seq[pos + 7] == 0x03)
+			msg.tx_buf = dsc_off;
 		for (i = 0; i < cmd_links; i++) {
 			ssize_t ret = ctx->dsi[i]->host->ops->transfer(ctx->dsi[i]->host, &msg);
 
