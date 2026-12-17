@@ -102,6 +102,7 @@ static int dsi_get_version(const void __iomem *base, u32 *major, u32 *minor)
 struct msm_dsi_host {
 	struct mipi_dsi_host base;
 
+	struct delayed_work late_vid_work;
 	struct platform_device *pdev;
 	struct drm_device *dev;
 
@@ -2580,10 +2581,27 @@ void msm_dsi_host_disable_irq(struct mipi_dsi_host *host)
 	disable_irq(msm_host->irq);
 }
 
+static int late_vid;
+module_param(late_vid, int, 0444);
+MODULE_PARM_DESC(late_vid, "test: start the video engine this many ms after host enable");
+
+static void late_vid_fn(struct work_struct *w)
+{
+	struct msm_dsi_host *h = container_of(to_delayed_work(w), struct msm_dsi_host, late_vid_work);
+
+	dsi_op_mode_config(h, true, true);
+}
+
 int msm_dsi_host_enable(struct mipi_dsi_host *host)
 {
 	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
 
+	if (late_vid && (msm_host->mode_flags & MIPI_DSI_MODE_VIDEO)) {
+		INIT_DELAYED_WORK(&msm_host->late_vid_work, late_vid_fn);
+		schedule_delayed_work(&msm_host->late_vid_work, msecs_to_jiffies(late_vid));
+		msm_host->enabled = true;
+		return 0;
+	}
 	dsi_op_mode_config(msm_host,
 		!!(msm_host->mode_flags & MIPI_DSI_MODE_VIDEO), true);
 
