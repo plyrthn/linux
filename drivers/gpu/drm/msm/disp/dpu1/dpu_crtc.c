@@ -1595,7 +1595,7 @@ static struct msm_display_topology dpu_crtc_get_topology(
 	num_rt_intf = topology.num_intf;
 
 	if ((mode->hdisplay > (MAX_HDISPLAY_SPLIT * num_rt_intf)) ||
-	    ((u64)mode->hdisplay * mode->vtotal * drm_mode_vrefresh(mode) / num_rt_intf >
+	    ((u64)mode->hdisplay * mode->vtotal * drm_mode_vrefresh(mode) >
 	     kms->perf.max_core_clk_rate))
 		topology.num_lm = num_rt_intf * 2;
 	else
