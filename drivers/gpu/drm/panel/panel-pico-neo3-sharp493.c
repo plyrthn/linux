@@ -165,18 +165,17 @@ static int neo3_enable(struct drm_panel *panel)
 	struct neo3_panel *ctx = to_neo3_panel(panel);
 	int i;
 
-	if (extra_wake) {
-		msleep(100);
-		mipi_dsi_dcs_exit_sleep_mode(ctx->dsi[0]);
-		msleep(120);
-		mipi_dsi_dcs_set_display_on(ctx->dsi[0]);
-	}
-	for (i = 0; i < 20; i++) {
+	/* First light, as on the PICO 4: the on commands go out again over the running video, light off. */
+	neo3_leds(ctx, 0);
+	msleep(300);
+	for (i = 0; i < 2; i++) {
 		u8 mode = 0;
+		int ret = neo3_send(ctx, ctx->on_cmds, ctx->on_len, true);
 		int err = mipi_dsi_dcs_get_power_mode(ctx->dsi[0], &mode);
 
-		dev_info(ctx->dev, "enable +%d00ms: power mode %#04x (%d)\n", i, mode, err);
-		msleep(100);
+		dev_info(ctx->dev, "first light try %d: send %d power mode %#04x (%d)\n", i, ret, mode, err);
+		if (mode & 0x10)
+			break;
 	}
 	neo3_leds(ctx, 1);
 	return 0;
