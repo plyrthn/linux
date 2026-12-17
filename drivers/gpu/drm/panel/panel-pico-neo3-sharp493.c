@@ -17,7 +17,9 @@
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/of_graph.h>
+#include <linux/debugfs.h>
 #include <linux/regulator/consumer.h>
+#include <linux/uaccess.h>
 #include <linux/unaligned.h>
 
 #include <drm/display/drm_dsc.h>
@@ -279,6 +281,76 @@ static void neo3_dsc_check(struct neo3_panel *ctx)
 	dev_warn(ctx->dev, "no DSC parameter set in the power-on sequence\n");
 }
 
+/*
+ * debugfs neo3_dcs: "w L b0 b1 ..." sends a DCS command in LP (W: HS) on link L (hex bytes), "r L reg" reads a
+ * register back (cat the file), "o" resends the stock on commands.
+ */
+static struct neo3_panel *dbg_ctx;
+static char dbg_out[96];
+
+static ssize_t neo3_dbg_write(struct file *f, const char __user *ubuf, size_t n, loff_t *pos)
+{
+	struct neo3_panel *ctx = dbg_ctx;
+	char buf[160], *p = buf, *tok;
+	u8 data[64];
+	int cnt = 0, link = 0;
+
+	if (n >= sizeof(buf))
+		return -E2BIG;
+	if (copy_from_user(buf, ubuf, n))
+		return -EFAULT;
+	buf[n] = 0;
+	tok = strsep(&p, " \n");
+	if (!tok || !*tok)
+		return -EINVAL;
+	if (*tok == 'o') {
+		int ret = neo3_send(ctx, ctx->on_cmds, ctx->on_len, true);
+
+		snprintf(dbg_out, sizeof(dbg_out), "on: %d\n", ret);
+		return ret ? ret : n;
+	}
+	if (!p || kstrtoint(strsep(&p, " \n"), 10, &link) || link < 0 || link > 1)
+		return -EINVAL;
+	while (p && (tok = strsep(&p, " \n"))) {
+		if (!*tok)
+			continue;
+		if (cnt >= sizeof(data) || kstrtou8(tok, 16, &data[cnt++]))
+			return -EINVAL;
+	}
+	if (!cnt)
+		return -EINVAL;
+	if (buf[0] == 'r') {
+		u8 val = 0xee;
+		ssize_t r = mipi_dsi_dcs_read(ctx->dsi[link], data[0], &val, 1);
+
+		snprintf(dbg_out, sizeof(dbg_out), "link %d reg %02x = %02x (%zd)\n", link, data[0], val, r);
+	} else {
+		struct mipi_dsi_msg msg = {
+			.type = cnt == 1 ? MIPI_DSI_DCS_SHORT_WRITE : cnt == 2 ? MIPI_DSI_DCS_SHORT_WRITE_PARAM :
+				MIPI_DSI_DCS_LONG_WRITE,
+			.flags = buf[0] == 'w' ? MIPI_DSI_MSG_USE_LPM : 0,
+			.tx_len = cnt,
+			.tx_buf = data,
+		};
+		ssize_t r = ctx->dsi[link]->host->ops->transfer(ctx->dsi[link]->host, &msg);
+
+		snprintf(dbg_out, sizeof(dbg_out), "link %d wrote %d: %zd\n", link, cnt, r);
+	}
+	return n;
+}
+
+static ssize_t neo3_dbg_read(struct file *f, char __user *ubuf, size_t n, loff_t *pos)
+{
+	return simple_read_from_buffer(ubuf, n, pos, dbg_out, strlen(dbg_out));
+}
+
+static const struct file_operations neo3_dbg_fops = {
+	.owner = THIS_MODULE,
+	.open = simple_open,
+	.write = neo3_dbg_write,
+	.read = neo3_dbg_read,
+};
+
 static int neo3_probe(struct mipi_dsi_device *dsi)
 {
 	struct device *dev = &dsi->dev;
@@ -334,6 +406,8 @@ static int neo3_probe(struct mipi_dsi_device *dsi)
 
 	mipi_dsi_set_drvdata(dsi, ctx);
 	drm_panel_add(&ctx->panel);
+	dbg_ctx = ctx;
+	debugfs_create_file("neo3_dcs", 0600, NULL, NULL, &neo3_dbg_fops);
 
 	for (i = 0; i < 2; i++) {
 		struct mipi_dsi_device *link = ctx->dsi[i];
