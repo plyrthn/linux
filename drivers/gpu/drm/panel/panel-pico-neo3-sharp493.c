@@ -61,8 +61,9 @@ static int cmd_links = 1;
 module_param(cmd_links, int, 0444);
 MODULE_PARM_DESC(cmd_links, "DSI links that get the on commands (stock: the master only)");
 
-static int extra_wake;
-module_param(extra_wake, int, 0444);
+static int nodsc;
+module_param(nodsc, int, 0444);
+MODULE_PARM_DESC(nodsc, "test: no DSC, 60 Hz");
 
 static const char * const supply_names[] = { "vddio", "avdd" };
 
@@ -207,6 +208,8 @@ static int neo3_get_modes(struct drm_panel *panel, struct drm_connector *connect
 
 	if (!mode)
 		return -ENOMEM;
+	if (nodsc)
+		mode->clock /= 2;
 	mode->type = DRM_MODE_TYPE_DRIVER | DRM_MODE_TYPE_PREFERRED;
 	drm_mode_set_name(mode);
 	drm_mode_probed_add(connector, mode);
@@ -418,7 +421,7 @@ static int neo3_probe(struct mipi_dsi_device *dsi)
 		link->format = MIPI_DSI_FMT_RGB888;
 		/* Non-burst with sync events, as the stock tree sets. */
 		link->mode_flags = MIPI_DSI_MODE_VIDEO | MIPI_DSI_CLOCK_NON_CONTINUOUS;
-		link->dsc = &ctx->dsc;
+		link->dsc = nodsc ? NULL : &ctx->dsc;
 		link->dsc_slice_per_pkt = 2;
 		ret = devm_mipi_dsi_attach(dev, link);
 		if (ret) {
