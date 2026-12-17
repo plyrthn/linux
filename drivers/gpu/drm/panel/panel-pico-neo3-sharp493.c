@@ -20,6 +20,7 @@
 #include <linux/debugfs.h>
 #include <linux/regulator/consumer.h>
 #include <linux/uaccess.h>
+#include <video/mipi_display.h>
 #include <linux/unaligned.h>
 
 #include <drm/display/drm_dsc.h>
