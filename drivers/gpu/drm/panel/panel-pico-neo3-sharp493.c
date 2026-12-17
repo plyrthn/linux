@@ -233,7 +233,8 @@ static int neo3_dsc_init(struct neo3_panel *ctx)
 		.dsc_version_minor = 1,
 		.slice_height = 16,
 		.slice_width = 480,
-		.slice_count = 4,
+		/* per link: the host sizes a line from this, each of the two links carries half the 1920 */
+		.slice_count = 2,
 		.bits_per_component = 8,
 		.bits_per_pixel = 8 << 4,
 		.block_pred_enable = true,
