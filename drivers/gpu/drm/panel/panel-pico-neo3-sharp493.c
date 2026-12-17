@@ -155,7 +155,17 @@ static int neo3_prepare(struct drm_panel *panel)
 
 static int neo3_enable(struct drm_panel *panel)
 {
-	neo3_leds(to_neo3_panel(panel), 1);
+	struct neo3_panel *ctx = to_neo3_panel(panel);
+	int i;
+
+	msleep(100);
+	for (i = 0; i < 2; i++) {
+		u8 mode = 0;
+		int err = mipi_dsi_dcs_get_power_mode(ctx->dsi[i], &mode);
+
+		dev_info(ctx->dev, "enable: link %d power mode %#04x (%d)\n", i, mode, err);
+	}
+	neo3_leds(ctx, 1);
 	return 0;
 }
 
