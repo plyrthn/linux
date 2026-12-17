@@ -363,4 +363,15 @@
 	firmware-name = "qcom/sm8250/pico/falconcv3/a650_zap.mdt";
 };
 
+/* The LED backlight: PM8150L's WLED boost (the stock tree has it as the panel's light). */
+&pm8150l_wled {
+	status = "okay";
+	qcom,current-boost-limit = <970>;
+	qcom,ovp-millivolt = <29600>;
+	qcom,switching-freq = <800>;
+	qcom,num-strings = <4>;
+	qcom,enabled-strings = <0 1 2 3>;
+	default-brightness = <12000>;
+};
+
 #include "sm8250-pico-neo3-falconcv3-panel.dtsi"
