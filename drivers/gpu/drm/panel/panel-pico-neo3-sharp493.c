@@ -170,6 +170,15 @@ static int neo3_enable(struct drm_panel *panel)
 		int err = mipi_dsi_dcs_get_power_mode(ctx->dsi[i], &mode);
 
 		dev_info(ctx->dev, "enable: link %d power mode %#04x (%d)\n", i, mode, err);
+		{
+			u8 comp = 0xee, pix = 0xee, sig = 0xee;
+			ssize_t a = mipi_dsi_dcs_read(ctx->dsi[i], 0x03, &comp, 1);
+			ssize_t b = mipi_dsi_dcs_read(ctx->dsi[i], 0x0c, &pix, 1);
+			ssize_t c = mipi_dsi_dcs_read(ctx->dsi[i], 0x0e, &sig, 1);
+
+			dev_info(ctx->dev, "enable: link %d compression %#04x (%zd) pixel format %#04x (%zd) signal mode %#04x (%zd)\n",
+				 i, comp, a, pix, b, sig, c);
+		}
 	}
 	neo3_leds(ctx, 1);
 	return 0;
