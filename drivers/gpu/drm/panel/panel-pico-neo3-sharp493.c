@@ -54,6 +54,13 @@ static const struct drm_display_mode panel_mode = {
 	.height_mm = 120,
 };
 
+static int cmd_links = 1;
+module_param(cmd_links, int, 0444);
+MODULE_PARM_DESC(cmd_links, "DSI links that get the on commands (stock: the master only)");
+
+static int extra_wake;
+module_param(extra_wake, int, 0444);
+
 static const char * const supply_names[] = { "vddio", "avdd" };
 
 struct neo3_panel {
@@ -89,7 +96,7 @@ static int neo3_send(struct neo3_panel *ctx, const u8 *seq, int len, bool lpm)
 
 		if (pos + 7 + size > len)
 			return -EINVAL;
-		for (i = 0; i < 2; i++) {
+		for (i = 0; i < cmd_links; i++) {
 			ssize_t ret = ctx->dsi[i]->host->ops->transfer(ctx->dsi[i]->host, &msg);
 
 			if (ret < 0) {
@@ -158,27 +165,18 @@ static int neo3_enable(struct drm_panel *panel)
 	struct neo3_panel *ctx = to_neo3_panel(panel);
 	int i;
 
-	msleep(100);
-	for (i = 0; i < 2; i++) {
-		mipi_dsi_dcs_exit_sleep_mode(ctx->dsi[i]);
+	if (extra_wake) {
+		msleep(100);
+		mipi_dsi_dcs_exit_sleep_mode(ctx->dsi[0]);
 		msleep(120);
-		mipi_dsi_dcs_set_display_on(ctx->dsi[i]);
-		msleep(20);
+		mipi_dsi_dcs_set_display_on(ctx->dsi[0]);
 	}
-	for (i = 0; i < 2; i++) {
+	for (i = 0; i < 20; i++) {
 		u8 mode = 0;
-		int err = mipi_dsi_dcs_get_power_mode(ctx->dsi[i], &mode);
+		int err = mipi_dsi_dcs_get_power_mode(ctx->dsi[0], &mode);
 
-		dev_info(ctx->dev, "enable: link %d power mode %#04x (%d)\n", i, mode, err);
-		{
-			u8 comp = 0xee, pix = 0xee, sig = 0xee;
-			ssize_t a = mipi_dsi_dcs_read(ctx->dsi[i], 0x03, &comp, 1);
-			ssize_t b = mipi_dsi_dcs_read(ctx->dsi[i], 0x0c, &pix, 1);
-			ssize_t c = mipi_dsi_dcs_read(ctx->dsi[i], 0x0e, &sig, 1);
-
-			dev_info(ctx->dev, "enable: link %d compression %#04x (%zd) pixel format %#04x (%zd) signal mode %#04x (%zd)\n",
-				 i, comp, a, pix, b, sig, c);
-		}
+		dev_info(ctx->dev, "enable +%d00ms: power mode %#04x (%d)\n", i, mode, err);
+		msleep(100);
 	}
 	neo3_leds(ctx, 1);
 	return 0;
