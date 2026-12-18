@@ -443,7 +443,7 @@ static int neo3_probe(struct mipi_dsi_device *dsi)
 		link->lanes = 4;
 		link->format = MIPI_DSI_FMT_RGB888;
 		/* Non-burst with sync events, as the stock tree sets. */
-		link->mode_flags = MIPI_DSI_MODE_VIDEO | MIPI_DSI_CLOCK_NON_CONTINUOUS;
+		link->mode_flags = MIPI_DSI_MODE_VIDEO;
 		link->dsc = (nodsc == 1 || nodsc == 3) ? NULL : &ctx->dsc;
 		link->dsc_slice_per_pkt = 2;
 		ret = devm_mipi_dsi_attach(dev, link);
