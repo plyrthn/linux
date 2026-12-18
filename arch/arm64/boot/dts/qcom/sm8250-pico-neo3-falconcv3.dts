@@ -399,21 +399,12 @@
 
 #include "sm8250-pico-neo3-falconcv3-panel.dtsi"
 
-/* QCA6390 Wi-Fi and Bluetooth, wired like the RB5 reference: pcie0, uart6, enables on 20 and 21. */
+/*
+ * QCA6390 Wi-Fi and Bluetooth, wired like the RB5 reference: pcie0, uart6, enables on 20 and 21.
+ * The stock command db has no pm8009 resources, so its 0.95 V rail is taken from pm8150 s6.
+ */
 &apps_rsc {
 	regulators-1 {
-		compatible = "qcom,pm8009-1-rpmh-regulators";
-		qcom,pmic-id = "f";
-
-		vreg_s2f_0p95: smps2 {
-			regulator-name = "vreg_s2f_0p95";
-			regulator-min-microvolt = <900000>;
-			regulator-max-microvolt = <952000>;
-			regulator-initial-mode = <RPMH_REGULATOR_MODE_AUTO>;
-		};
-	};
-
-	regulators-2 {
 		compatible = "qcom,pm8150l-rpmh-regulators";
 		qcom,pmic-id = "c";
 
@@ -434,8 +425,8 @@
 		pinctrl-0 = <&bt_en_state>, <&wlan_en_state>;
 
 		vddaon-supply = <&vreg_s6a_0p95>;
-		vddpmu-supply = <&vreg_s2f_0p95>;
-		vddrfa0p95-supply = <&vreg_s2f_0p95>;
+		vddpmu-supply = <&vreg_s6a_0p95>;
+		vddrfa0p95-supply = <&vreg_s6a_0p95>;
 		vddrfa1p3-supply = <&vreg_s8c_1p3>;
 		vddrfa1p9-supply = <&vreg_s5a_1p9>;
 		vddpcie1p3-supply = <&vreg_s8c_1p3>;
