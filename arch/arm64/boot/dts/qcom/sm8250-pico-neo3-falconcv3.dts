@@ -184,16 +184,6 @@
 		compatible = "qcom,pm8150l-rpmh-regulators";
 		qcom,pmic-id = "c";
 
-		vdd-l9-l10-supply = <&vreg_bob>;
-
-		vreg_bob: bob {
-			regulator-name = "vreg_bob";
-			regulator-min-microvolt = <3600000>;
-			regulator-max-microvolt = <3960000>;
-			regulator-initial-mode = <RPMH_REGULATOR_MODE_AUTO>;
-			regulator-always-on;
-		};
-
 		vreg_l9c_3p3: ldo9 {
 			regulator-name = "vreg_l9c_3p3";
 			regulator-min-microvolt = <3296000>;
