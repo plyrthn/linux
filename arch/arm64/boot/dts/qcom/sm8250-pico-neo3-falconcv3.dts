@@ -621,3 +621,7 @@
 &wsamacro {
 	status = "okay";
 };
+
+&lpass_tlmm {
+	status = "okay";
+};
