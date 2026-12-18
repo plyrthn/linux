@@ -928,6 +928,10 @@ static void dsi_ctrl_enable(struct msm_dsi_host *msm_host,
 			lane_ctrl | DSI_LANE_CTRL_CLKLN_HS_FORCE_REQUEST);
 	}
 
+	if (abl_dsi)
+		dsi_write(msm_host, REG_DSI_LANE_CTRL,
+			  dsi_read(msm_host, REG_DSI_LANE_CTRL) & ~DSI_LANE_CTRL_HS_REQ_SEL_PHY);
+
 	data |= DSI_CTRL_ENABLE;
 
 	dsi_write(msm_host, REG_DSI_CTRL, data);
