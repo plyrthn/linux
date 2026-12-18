@@ -23,6 +23,10 @@
 	compatible = "pico,falconcv3", "qcom,sm8250";
 	chassis-type = "embedded";
 
+	aliases {
+		serial1 = &uart6;
+	};
+
 	/* The ABL picks the base tree by SoC, the board comes from the dtbo overlay. */
 	qcom,msm-id = <QCOM_ID_SM8250 0x20001>;
 	qcom,board-id = <0 0>;
