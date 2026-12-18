@@ -539,3 +539,7 @@
 		vddrfa1p7-supply = <&vreg_pmu_rfa_1p7>;
 	};
 };
+
+&qupv3_id_0 {
+	status = "okay";
+};
