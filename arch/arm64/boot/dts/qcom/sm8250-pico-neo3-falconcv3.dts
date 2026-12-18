@@ -547,3 +547,14 @@
 &qupv3_id_0 {
 	status = "okay";
 };
+
+/* The DSP images come from the headset's own modem partition, copied to /data/firmware. */
+&adsp {
+	status = "okay";
+	firmware-name = "qcom/sm8250/pico/falconcv3/adsp.mdt";
+};
+
+&slpi {
+	status = "okay";
+	firmware-name = "qcom/sm8250/pico/falconcv3/slpi.mdt";
+};
