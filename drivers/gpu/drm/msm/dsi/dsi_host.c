@@ -2527,7 +2527,8 @@ int msm_dsi_host_cmd_rx(struct mipi_dsi_host *host,
 		ret = dsi_long_read_resp(buf, msg);
 		break;
 	default:
-		pr_warn("%s:Invalid response cmd\n", __func__);
+		pr_warn("%s:Invalid response cmd %02x (%02x %02x %02x %02x)\n", __func__,
+			cmd, buf[1], buf[2], buf[3], buf[4]);
 		ret = 0;
 	}
 
