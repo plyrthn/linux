@@ -467,9 +467,18 @@ static void dsi_pll_disable_global_clk(struct dsi_pll_7nm *pll)
 	dsi_pll_cmn_clk_cfg1_update(pll, DSI_7nm_PHY_CMN_CLK_CFG1_CLK_EN, 0);
 }
 
+static int no_clk_en_sel;
+module_param(no_clk_en_sel, int, 0444);
+
+static int pclk_by2;
+module_param(pclk_by2, int, 0444);
+
 static void dsi_pll_enable_global_clk(struct dsi_pll_7nm *pll)
 {
-	u32 cfg_1 = DSI_7nm_PHY_CMN_CLK_CFG1_CLK_EN | DSI_7nm_PHY_CMN_CLK_CFG1_CLK_EN_SEL;
+	u32 cfg_1 = DSI_7nm_PHY_CMN_CLK_CFG1_CLK_EN;
+
+	if (!no_clk_en_sel)
+		cfg_1 |= DSI_7nm_PHY_CMN_CLK_CFG1_CLK_EN_SEL;
 
 	writel(0x04, pll->phy->base + REG_DSI_7nm_PHY_CMN_CTRL_3);
 	dsi_pll_cmn_clk_cfg1_update(pll, cfg_1, cfg_1);
@@ -816,6 +825,11 @@ static int pll_7nm_register(struct dsi_pll_7nm *pll_7nm, struct clk_hw **provide
 					    DSI_7nm_PHY_CMN_CLK_CFG1_DSICLK_SEL(3));
 		phy_pll_out_dsi_parent = pll_post_out_div;
 	} else {
+		if (pclk_by2)
+			dsi_pll_cmn_clk_cfg1_update(pll_7nm,
+						    DSI_7nm_PHY_CMN_CLK_CFG1_DSICLK_SEL__MASK,
+						    DSI_7nm_PHY_CMN_CLK_CFG1_DSICLK_SEL(1));
+
 		snprintf(clk_name, sizeof(clk_name), "dsi%d_pclk_mux", pll_7nm->phy->id);
 
 		hw = devm_clk_hw_register_mux_parent_hws(dev, clk_name,
