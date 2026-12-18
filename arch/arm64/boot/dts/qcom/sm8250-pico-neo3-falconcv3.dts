@@ -355,7 +355,7 @@
 
 &mdss_dsi0_out {
 	remote-endpoint = <&panel_in0>;
-	data-lanes = <0 1 2 3>;
+	data-lanes = <1 2 3 0>;
 };
 
 &mdss_dsi0_phy {
@@ -373,7 +373,7 @@
 
 &mdss_dsi1_out {
 	remote-endpoint = <&panel_in1>;
-	data-lanes = <0 1 2 3>;
+	data-lanes = <1 2 3 0>;
 };
 
 &mdss_dsi1_phy {
