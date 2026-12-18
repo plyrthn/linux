@@ -2625,12 +2625,19 @@ static void late_vid_fn(struct work_struct *w)
 	dsi_op_mode_config(h, true, true);
 }
 
-int msm_dsi_host_enable(struct mipi_dsi_host *host)
+/* the panel calls this once its on commands went out with the clock lane in LP */
+void msm_dsi_host_force_clk_hs(struct mipi_dsi_host *host)
 {
 	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
 
 	if (clk_force_late && msm_host->late_phy)
 		dsi_force_clk_hs(msm_host, msm_host->late_phy);
+}
+EXPORT_SYMBOL_GPL(msm_dsi_host_force_clk_hs);
+
+int msm_dsi_host_enable(struct mipi_dsi_host *host)
+{
+	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
 
 	if (late_vid && (msm_host->mode_flags & MIPI_DSI_MODE_VIDEO)) {
 		INIT_DELAYED_WORK(&msm_host->late_vid_work, late_vid_fn);

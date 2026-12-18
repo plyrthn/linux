@@ -141,6 +141,8 @@ static void neo3_leds(struct neo3_panel *ctx, int value)
 		gpiod_direction_output(ctx->leds->desc[i], value);
 }
 
+void msm_dsi_host_force_clk_hs(struct mipi_dsi_host *host);
+
 static int neo3_prepare(struct drm_panel *panel)
 {
 	struct neo3_panel *ctx = to_neo3_panel(panel);
@@ -188,6 +190,9 @@ static int neo3_enable(struct drm_panel *panel)
 {
 	struct neo3_panel *ctx = to_neo3_panel(panel);
 	int i;
+
+	for (i = 0; i < 2; i++)
+		msm_dsi_host_force_clk_hs(ctx->dsi[i]->host);
 
 	if (!first_light || keep)
 		return 0;
