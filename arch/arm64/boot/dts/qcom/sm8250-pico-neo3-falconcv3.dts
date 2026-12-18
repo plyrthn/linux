@@ -178,6 +178,40 @@
 	};
 };
 
+/* The panel's 3.3 V rails (stock pm8150a l9 vdd and l10 chahei-vdd), fed from the BOB. */
+&apps_rsc {
+	regulators-1 {
+		compatible = "qcom,pm8150l-rpmh-regulators";
+		qcom,pmic-id = "c";
+
+		vdd-l9-l10-supply = <&vreg_bob>;
+
+		vreg_bob: bob {
+			regulator-name = "vreg_bob";
+			regulator-min-microvolt = <3600000>;
+			regulator-max-microvolt = <3960000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_AUTO>;
+			regulator-always-on;
+		};
+
+		vreg_l9c_3p3: ldo9 {
+			regulator-name = "vreg_l9c_3p3";
+			regulator-min-microvolt = <3300000>;
+			regulator-max-microvolt = <3300000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+			regulator-always-on;
+		};
+
+		vreg_l10c_3p3: ldo10 {
+			regulator-name = "vreg_l10c_3p3";
+			regulator-min-microvolt = <3300000>;
+			regulator-max-microvolt = <3300000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+			regulator-always-on;
+		};
+	};
+};
+
 /* Reboot modes the ABL reads: bootloader and recovery. */
 &pon {
 	mode-bootloader = <0x2>;
@@ -267,6 +301,14 @@
 			<23 GPIO_ACTIVE_HIGH>, <64 GPIO_ACTIVE_HIGH>;
 		output-low;
 		line-name = "vxr7200-off";
+	};
+
+	/* The stock display-vio-en line (133), high while the panel is in use. */
+	display-vio-hog {
+		gpio-hog;
+		gpios = <133 GPIO_ACTIVE_HIGH>;
+		output-high;
+		line-name = "display-vio-en";
 	};
 
 	/* The stock panel pins: the reset (75) and its neighbour 60, driven at 8 mA. */
