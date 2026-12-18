@@ -734,6 +734,20 @@ void __exit msm_dsi_phy_driver_unregister(void)
 	platform_driver_unregister(&dsi_phy_platform_driver);
 }
 
+static bool abl_dump_on = true;
+module_param(abl_dump_on, bool, 0444);
+
+static void abl_dump(struct msm_dsi_phy *phy, const char *tag, void __iomem *base, size_t size)
+{
+	size_t i;
+
+	if (!base)
+		return;
+	for (i = 0; i < size; i += 16)
+		dev_info(&phy->pdev->dev, "ABLPHY %s %04zx: %08x %08x %08x %08x\n", tag, i,
+			 readl(base + i), readl(base + i + 4), readl(base + i + 8), readl(base + i + 12));
+}
+
 int msm_dsi_phy_enable(struct msm_dsi_phy *phy,
 			struct msm_dsi_phy_clk_request *clk_req,
 			struct msm_dsi_phy_shared_timings *shared_timings)
@@ -758,6 +772,12 @@ int msm_dsi_phy_enable(struct msm_dsi_phy *phy,
 		DRM_DEV_ERROR(dev, "%s: regulator enable failed, %d\n",
 			__func__, ret);
 		goto reg_en_fail;
+	}
+
+	if (abl_dump_on) {
+		abl_dump(phy, "cmn", phy->base, phy->base_size);
+		abl_dump(phy, "pll", phy->pll_base, phy->pll_size);
+		abl_dump(phy, "lane", phy->lane_base, phy->lane_size);
 	}
 
 	ret = phy->cfg->ops.enable(phy, clk_req);
