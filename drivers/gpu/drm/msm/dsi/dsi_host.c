@@ -939,9 +939,11 @@ static void dsi_ctrl_enable(struct msm_dsi_host *msm_host,
 		  DSI_LANE_SWAP_CTRL_DLN_SWAP_SEL(lane_swap >= 0 ? lane_swap : msm_host->dlane_swap));
 
 	if (!(flags & MIPI_DSI_CLOCK_NON_CONTINUOUS)) {
-		if (clk_force_late)
+		if (clk_force_late) {
 			msm_host->late_phy = phy;
-		else
+			dsi_write(msm_host, REG_DSI_LANE_CTRL,
+				  dsi_read(msm_host, REG_DSI_LANE_CTRL) & ~DSI_LANE_CTRL_CLKLN_HS_FORCE_REQUEST);
+		} else
 			dsi_force_clk_hs(msm_host, phy);
 	}
 
