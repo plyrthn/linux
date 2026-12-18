@@ -481,7 +481,8 @@ static void dsi_pll_enable_global_clk(struct dsi_pll_7nm *pll)
 		cfg_1 |= DSI_7nm_PHY_CMN_CLK_CFG1_CLK_EN_SEL;
 
 	writel(0x04, pll->phy->base + REG_DSI_7nm_PHY_CMN_CTRL_3);
-	dsi_pll_cmn_clk_cfg1_update(pll, cfg_1, cfg_1);
+	dsi_pll_cmn_clk_cfg1_update(pll, DSI_7nm_PHY_CMN_CLK_CFG1_CLK_EN |
+				    DSI_7nm_PHY_CMN_CLK_CFG1_CLK_EN_SEL, cfg_1);
 }
 
 static void dsi_pll_phy_dig_reset(struct dsi_pll_7nm *pll)
