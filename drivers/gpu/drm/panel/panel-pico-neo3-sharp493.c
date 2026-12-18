@@ -69,6 +69,10 @@ static int nodsc;
 module_param(nodsc, int, 0444);
 MODULE_PARM_DESC(nodsc, "test: 1 no DSC at 60 Hz, 2 DSC at 60 Hz, 3 no DSC at 40 Hz, 4 DSC at 180 Hz");
 
+static int keep;
+module_param(keep, int, 0444);
+MODULE_PARM_DESC(keep, "test: leave the panel as the bootloader left it, no reset and no commands");
+
 static const char * const supply_names[] = { "vddio", "avdd" };
 
 struct neo3_panel {
@@ -151,6 +155,9 @@ static int neo3_prepare(struct drm_panel *panel)
 			msleep(20);
 	}
 
+	if (keep)
+		return 0;
+
 	/* The stock reset sequence: released 20 ms, held 20 ms, released 20 ms. */
 	gpiod_direction_output(ctx->reset, 0);
 	msleep(20);
@@ -178,7 +185,7 @@ static int neo3_enable(struct drm_panel *panel)
 	struct neo3_panel *ctx = to_neo3_panel(panel);
 	int i;
 
-	if (!first_light)
+	if (!first_light || keep)
 		return 0;
 
 	/* First light, as on the PICO 4: the on commands go out again over the running video, light off. */
