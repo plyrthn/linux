@@ -941,6 +941,7 @@ static void dsi_ctrl_enable(struct msm_dsi_host *msm_host,
 	if (!(flags & MIPI_DSI_CLOCK_NON_CONTINUOUS)) {
 		if (clk_force_late) {
 			msm_host->late_phy = phy;
+			msm_dsi_phy_set_continuous_clock(phy, false);
 			dsi_write(msm_host, REG_DSI_LANE_CTRL,
 				  dsi_read(msm_host, REG_DSI_LANE_CTRL) & ~DSI_LANE_CTRL_CLKLN_HS_FORCE_REQUEST);
 		} else
