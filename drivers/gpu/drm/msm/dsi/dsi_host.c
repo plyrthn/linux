@@ -178,6 +178,7 @@ struct msm_dsi_host {
 	/* lane data parsed via DT */
 	int dlane_swap;
 	int num_data_lanes;
+	struct msm_dsi_phy *late_phy;
 
 	/* from phy DT */
 	bool cphy_mode;
@@ -807,13 +808,32 @@ bool msm_dsi_host_is_wide_bus_enabled(struct mipi_dsi_host *host)
 static int abl_dsi;
 module_param(abl_dsi, int, 0444);
 
+static int clk_force_late;
+module_param(clk_force_late, int, 0444);
+MODULE_PARM_DESC(clk_force_late, "test: force the clock lane to HS at host enable, not at ctrl enable");
+
+static int lane_swap = -1;
+module_param(lane_swap, int, 0444);
+MODULE_PARM_DESC(lane_swap, "test: override the DSI data lane swap value");
+
+static void dsi_force_clk_hs(struct msm_dsi_host *msm_host, struct msm_dsi_phy *phy)
+{
+	u32 lane_ctrl = dsi_read(msm_host, REG_DSI_LANE_CTRL);
+
+	if (msm_dsi_phy_set_continuous_clock(phy, true))
+		lane_ctrl &= ~DSI_LANE_CTRL_HS_REQ_SEL_PHY;
+
+	dsi_write(msm_host, REG_DSI_LANE_CTRL,
+		  lane_ctrl | DSI_LANE_CTRL_CLKLN_HS_FORCE_REQUEST);
+}
+
 static void dsi_ctrl_enable(struct msm_dsi_host *msm_host,
 			struct msm_dsi_phy_shared_timings *phy_shared_timings, struct msm_dsi_phy *phy)
 {
 	u32 flags = msm_host->mode_flags;
 	enum mipi_dsi_pixel_format mipi_fmt = msm_host->format;
 	const struct msm_dsi_cfg_handler *cfg_hnd = msm_host->cfg_hnd;
-	u32 data = 0, lane_ctrl = 0;
+	u32 data = 0;
 
 	if (flags & MIPI_DSI_MODE_VIDEO) {
 		if (flags & MIPI_DSI_MODE_VIDEO_HSE)
@@ -916,16 +936,13 @@ static void dsi_ctrl_enable(struct msm_dsi_host *msm_host,
 	data |= ((DSI_CTRL_LANE0 << msm_host->lanes) - DSI_CTRL_LANE0);
 
 	dsi_write(msm_host, REG_DSI_LANE_SWAP_CTRL,
-		  DSI_LANE_SWAP_CTRL_DLN_SWAP_SEL(msm_host->dlane_swap));
+		  DSI_LANE_SWAP_CTRL_DLN_SWAP_SEL(lane_swap >= 0 ? lane_swap : msm_host->dlane_swap));
 
 	if (!(flags & MIPI_DSI_CLOCK_NON_CONTINUOUS)) {
-		lane_ctrl = dsi_read(msm_host, REG_DSI_LANE_CTRL);
-
-		if (msm_dsi_phy_set_continuous_clock(phy, true))
-			lane_ctrl &= ~DSI_LANE_CTRL_HS_REQ_SEL_PHY;
-
-		dsi_write(msm_host, REG_DSI_LANE_CTRL,
-			lane_ctrl | DSI_LANE_CTRL_CLKLN_HS_FORCE_REQUEST);
+		if (clk_force_late)
+			msm_host->late_phy = phy;
+		else
+			dsi_force_clk_hs(msm_host, phy);
 	}
 
 	if (abl_dsi)
@@ -2612,6 +2629,9 @@ static void late_vid_fn(struct work_struct *w)
 int msm_dsi_host_enable(struct mipi_dsi_host *host)
 {
 	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
+
+	if (clk_force_late && msm_host->late_phy)
+		dsi_force_clk_hs(msm_host, msm_host->late_phy);
 
 	if (late_vid && (msm_host->mode_flags & MIPI_DSI_MODE_VIDEO)) {
 		INIT_DELAYED_WORK(&msm_host->late_vid_work, late_vid_fn);
