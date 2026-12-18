@@ -57,6 +57,10 @@ static const struct drm_display_mode panel_mode = {
 	.height_mm = 120,
 };
 
+static int nc_clk;
+module_param(nc_clk, int, 0444);
+MODULE_PARM_DESC(nc_clk, "test: non-continuous clock lane");
+
 static int first_light = 1;
 module_param(first_light, int, 0444);
 MODULE_PARM_DESC(first_light, "resend the on commands over running video at enable");
@@ -443,7 +447,7 @@ static int neo3_probe(struct mipi_dsi_device *dsi)
 		link->lanes = 4;
 		link->format = MIPI_DSI_FMT_RGB888;
 		/* Non-burst with sync events, as the stock tree sets. */
-		link->mode_flags = MIPI_DSI_MODE_VIDEO;
+		link->mode_flags = MIPI_DSI_MODE_VIDEO | (nc_clk ? MIPI_DSI_CLOCK_NON_CONTINUOUS : 0);
 		link->dsc = (nodsc == 1 || nodsc == 3) ? NULL : &ctx->dsc;
 		link->dsc_slice_per_pkt = 2;
 		ret = devm_mipi_dsi_attach(dev, link);
