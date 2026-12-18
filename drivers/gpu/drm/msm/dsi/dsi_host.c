@@ -804,6 +804,9 @@ bool msm_dsi_host_is_wide_bus_enabled(struct mipi_dsi_host *host)
 					MSM_DSI_6G_VER_MINOR_V2_5_0);
 }
 
+static int abl_dsi;
+module_param(abl_dsi, int, 0444);
+
 static void dsi_ctrl_enable(struct msm_dsi_host *msm_host,
 			struct msm_dsi_phy_shared_timings *phy_shared_timings, struct msm_dsi_phy *phy)
 {
@@ -898,6 +901,14 @@ static void dsi_ctrl_enable(struct msm_dsi_host *msm_host,
 	dsi_intr_ctrl(msm_host, DSI_IRQ_MASK_ERROR, 1);
 
 	dsi_write(msm_host, REG_DSI_CLK_CTRL, DSI_CLK_CTRL_ENABLE_CLKS);
+
+	if (abl_dsi) {
+		dsi_write(msm_host, REG_DSI_TRIG_CTRL, 0x4);
+		dsi_write(msm_host, REG_DSI_CMD_CFG0, 0x100008);
+		dsi_write(msm_host, REG_DSI_CMD_CFG1, 0x13c2c);
+		dsi_write(msm_host, REG_DSI_CMD_MODE_MDP_CTRL2, 0x10006);
+		dsi_write(msm_host, REG_DSI_HS_TIMER_CTRL, 0x4ea60);
+	}
 
 	data = DSI_CTRL_CLK_EN;
 
@@ -1307,6 +1318,8 @@ static void dsi_op_mode_config(struct msm_dsi_host *msm_host,
 	} else {
 		if (video_mode) {
 			dsi_ctrl |= DSI_CTRL_VID_MODE_EN;
+			if (abl_dsi)
+				dsi_ctrl |= DSI_CTRL_CMD_MODE_EN;
 		} else {		/* command mode */
 			dsi_ctrl |= DSI_CTRL_CMD_MODE_EN;
 			dsi_intr_ctrl(msm_host, DSI_IRQ_MASK_CMD_MDP_DONE, 1);
