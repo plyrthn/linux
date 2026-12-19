@@ -14,6 +14,10 @@
 #include <linux/of_platform.h>
 #include <linux/platform_device.h>
 #include <linux/pm_runtime.h>
+
+int msm_hold;
+module_param_named(hold, msm_hold, int, 0444);
+MODULE_PARM_DESC(hold, "test: keep the display blocks powered from probe (bootloader splash handover)");
 #include <linux/reset.h>
 
 #include <linux/soc/qcom/ubwc.h>
@@ -422,6 +426,8 @@ static struct msm_mdss *msm_mdss_init(struct platform_device *pdev, bool is_mdp5
 					 msm_mdss);
 
 	pm_runtime_enable(&pdev->dev);
+	if (msm_hold)
+		pm_runtime_get_sync(&pdev->dev);
 
 	return msm_mdss;
 }

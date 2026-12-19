@@ -40,6 +40,8 @@
 #define CREATE_TRACE_POINTS
 #include "dpu_trace.h"
 
+extern int msm_hold;
+
 /*
  * To enable overall DRM driver logging
  * # echo 0x2 > /sys/module/drm/parameters/debug
@@ -1399,6 +1401,8 @@ static int dpu_kms_init(struct drm_device *ddev)
 	dpu_kms->dev = ddev;
 
 	pm_runtime_enable(&pdev->dev);
+	if (msm_hold)
+		pm_runtime_get_sync(&pdev->dev);
 	dpu_kms->rpm_enabled = true;
 	dpu_kms->cac_state_cur = CAC_DISABLED;
 	dpu_kms->cac_state_cached = CAC_DISABLED;
