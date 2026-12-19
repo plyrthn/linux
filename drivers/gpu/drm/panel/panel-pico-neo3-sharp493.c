@@ -93,6 +93,7 @@ struct neo3_panel {
 	struct gpio_desc *reset;
 	struct gpio_descs *leds;
 	struct pwm_device *pwm;
+	struct regulator *chahei;
 	const u8 *on_cmds, *off_cmds;
 	int on_len, off_len;
 };
@@ -161,6 +162,8 @@ static void neo3_leds(struct neo3_panel *ctx, int value)
 	int i, n = ctx->leds->ndescs;
 
 	if (!value) {
+		if (regulator_is_enabled(ctx->chahei) > 0)
+			regulator_disable(ctx->chahei);
 		gpiod_direction_output(ctx->leds->desc[5], 0);
 		neo3_pwm(ctx, 0);
 	}
@@ -175,6 +178,8 @@ static void neo3_leds(struct neo3_panel *ctx, int value)
 			msleep(ramp[i][1]);
 	}
 	gpiod_direction_output(ctx->leds->desc[5], 1);
+	if (regulator_enable(ctx->chahei))
+		dev_warn(ctx->dev, "backlight supply\n");
 }
 
 void msm_dsi_host_force_clk_hs(struct mipi_dsi_host *host);
@@ -467,6 +472,9 @@ static int neo3_probe(struct mipi_dsi_device *dsi)
 	ctx->reset = devm_gpiod_get(dev, "reset", GPIOD_ASIS);
 	if (IS_ERR(ctx->reset))
 		return dev_err_probe(dev, PTR_ERR(ctx->reset), "reset gpio\n");
+	ctx->chahei = devm_regulator_get(dev, "chahei");
+	if (IS_ERR(ctx->chahei))
+		return dev_err_probe(dev, PTR_ERR(ctx->chahei), "chahei supply\n");
 	ctx->pwm = devm_pwm_get(dev, NULL);
 	if (IS_ERR(ctx->pwm)) {
 		if (PTR_ERR(ctx->pwm) == -EPROBE_DEFER)
