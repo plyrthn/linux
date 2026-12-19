@@ -82,6 +82,10 @@ static int pwm_max = 1000000;
 module_param(pwm_max, int, 0444);
 MODULE_PARM_DESC(pwm_max, "test: cap on the backlight pwm duty, in ppm");
 
+static int resend = 1;
+module_param(resend, int, 0444);
+MODULE_PARM_DESC(resend, "first light resends the on commands over the running video (0: only the backlight)");
+
 static int nochahei;
 module_param(nochahei, int, 0444);
 MODULE_PARM_DESC(nochahei, "test: leave the backlight supply off");
@@ -267,6 +271,11 @@ static int neo3_enable(struct drm_panel *panel)
 
 	if (!first_light || keep)
 		return 0;
+
+	if (!resend) {
+		neo3_leds(ctx, 1);
+		return 0;
+	}
 
 	/* First light, as on the PICO 4: the on commands go out again over the running video, light off. */
 	neo3_leds(ctx, 0);
