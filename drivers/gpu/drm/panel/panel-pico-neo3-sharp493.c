@@ -296,7 +296,7 @@ static int neo3_prepare(struct drm_panel *panel)
 		for (j = 0; j < ARRAY_SIZE(kregs); j++)
 			mipi_dsi_dcs_read(ctx->dsi[0], kregs[j], &val[j], 1);
 		dev_info(ctx->dev, "keep diag link 0: %*ph\n", (int)ARRAY_SIZE(val), val);
-		for (i = 0; i < 2; i++)
+		for (i = 0; !novid && i < 2; i++)
 			msm_dsi_host_video_go(ctx->dsi[i]->host);
 		return 0;
 	}
