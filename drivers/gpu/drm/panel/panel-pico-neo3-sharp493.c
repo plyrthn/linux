@@ -392,7 +392,11 @@ static int neo3_enable(struct drm_panel *panel)
 	for (i = 0; i < 2; i++)
 		msm_dsi_host_force_clk_hs(ctx->dsi[i]->host);
 
-	if (!first_light || keep)
+	if (keep) {
+		neo3_leds(ctx, 1);
+		return 0;
+	}
+	if (!first_light)
 		return 0;
 
 	if (!resend) {
