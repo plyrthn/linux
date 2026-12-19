@@ -549,6 +549,18 @@ static ssize_t neo3_dbg_write(struct file *f, const char __user *ubuf, size_t n,
 	tok = strsep(&p, " \n");
 	if (!tok || !*tok)
 		return -EINVAL;
+	if (*tok == 'U' || *tok == 'F') {
+		int k;
+
+		for (k = 0; k < 2; k++) {
+			if (*tok == 'U')
+				msm_dsi_host_unforce_clk_hs(ctx->dsi[k]->host);
+			else
+				msm_dsi_host_force_clk_hs(ctx->dsi[k]->host);
+		}
+		snprintf(dbg_out, sizeof(dbg_out), "clock %s\n", *tok == 'U' ? "LP" : "HS");
+		return n;
+	}
 	if (*tok == 'R') {
 		int ms = 20;
 
