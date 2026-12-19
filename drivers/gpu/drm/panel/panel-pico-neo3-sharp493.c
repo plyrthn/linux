@@ -74,6 +74,14 @@ static int nodsc;
 module_param(nodsc, int, 0444);
 MODULE_PARM_DESC(nodsc, "test: 1 no DSC at 60 Hz, 2 DSC at 60 Hz, 3 no DSC at 40 Hz, 4 DSC at 180 Hz");
 
+static int bl_level = 7;
+module_param(bl_level, int, 0444);
+MODULE_PARM_DESC(bl_level, "backlight level 1..7 on the three level lines (stock levels)");
+
+static int nochahei;
+module_param(nochahei, int, 0444);
+MODULE_PARM_DESC(nochahei, "test: leave the backlight supply off");
+
 static int wake;
 module_param(wake, int, 0444);
 MODULE_PARM_DESC(wake, "test: send sleep out and display on again after the on commands, read back");
@@ -167,9 +175,16 @@ static void neo3_leds(struct neo3_panel *ctx, int value)
 		gpiod_direction_output(ctx->leds->desc[5], 0);
 		neo3_pwm(ctx, 0);
 	}
-	for (i = 0; i < n; i++)
+	for (i = 0; i < n; i++) {
+		static const u8 mask[] = { 0, 0, 1, 2, 4, 5, 6, 7 };
+		int v = value;
+
+		/* 119, 120 and 121 carry the stock level */
+		if (value && i >= 2 && i <= 4)
+			v = mask[clamp(bl_level, 1, 7)] >> (i - 2) & 1;
 		if (i != 5)
-			gpiod_direction_output(ctx->leds->desc[i], value);
+			gpiod_direction_output(ctx->leds->desc[i], v);
+	}
 	if (!value)
 		return;
 	for (i = 0; i < ARRAY_SIZE(ramp); i++) {
@@ -178,7 +193,7 @@ static void neo3_leds(struct neo3_panel *ctx, int value)
 			msleep(ramp[i][1]);
 	}
 	gpiod_direction_output(ctx->leds->desc[5], 1);
-	if (regulator_enable(ctx->chahei))
+	if (!nochahei && regulator_enable(ctx->chahei))
 		dev_warn(ctx->dev, "backlight supply\n");
 }
 
