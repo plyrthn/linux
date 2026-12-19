@@ -105,6 +105,10 @@ MODULE_PARM_DESC(twice, "test: send the on commands again this many times before
 static int twice_ms = 300;
 module_param(twice_ms, int, 0444);
 
+static int allon;
+module_param(allon, int, 0444);
+MODULE_PARM_DESC(allon, "test: DCS all pixels on after the on commands");
+
 static int keep;
 module_param(keep, int, 0444);
 MODULE_PARM_DESC(keep, "test: leave the panel as the bootloader left it, no reset and no commands");
@@ -263,6 +267,13 @@ static int neo3_prepare(struct drm_panel *panel)
 		for (j = 0; j < ARRAY_SIZE(regs); j++)
 			mipi_dsi_dcs_read(ctx->dsi[i], regs[j], &val[j], 1);
 		dev_info(ctx->dev, "diag link %d: %*ph\n", i, (int)ARRAY_SIZE(val), val);
+	}
+	if (!ret && allon) {
+		static const u8 white[] = { 0x05, 0x01, 0x00, 0x00, 0x00, 0x00, 0x01, 0x23 };
+
+		/* DCS all pixels on: white whatever the video, if the panel is awake */
+		ret = neo3_send(ctx, white, sizeof(white), true);
+		dev_info(ctx->dev, "all pixels on: %d\n", ret);
 	}
 	for (i = 0; !ret && i < twice; i++) {
 		u8 mode = 0;
