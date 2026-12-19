@@ -73,6 +73,10 @@ static int nodsc;
 module_param(nodsc, int, 0444);
 MODULE_PARM_DESC(nodsc, "test: 1 no DSC at 60 Hz, 2 DSC at 60 Hz, 3 no DSC at 40 Hz, 4 DSC at 180 Hz");
 
+static int wake;
+module_param(wake, int, 0444);
+MODULE_PARM_DESC(wake, "test: send sleep out and display on again after the on commands, read back");
+
 static int keep;
 module_param(keep, int, 0444);
 MODULE_PARM_DESC(keep, "test: leave the panel as the bootloader left it, no reset and no commands");
@@ -178,6 +182,17 @@ static int neo3_prepare(struct drm_panel *panel)
 		int err = mipi_dsi_dcs_get_power_mode(ctx->dsi[i], &mode);
 
 		dev_info(ctx->dev, "link %d power mode %#04x (%d)\n", i, mode, err);
+	}
+	for (i = 0; !ret && wake && i < wake; i++) {
+		u8 mode = 0;
+		int err;
+
+		mipi_dsi_dcs_exit_sleep_mode(ctx->dsi[0]);
+		msleep(120);
+		mipi_dsi_dcs_set_display_on(ctx->dsi[0]);
+		msleep(20);
+		err = mipi_dsi_dcs_get_power_mode(ctx->dsi[0], &mode);
+		dev_info(ctx->dev, "wake %d: power mode %#04x (%d)\n", i, mode, err);
 	}
 	if (ret) {
 		gpiod_set_value_cansleep(ctx->reset, 1);
