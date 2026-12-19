@@ -116,6 +116,14 @@ static int noavdd;
 module_param(noavdd, int, 0444);
 MODULE_PARM_DESC(noavdd, "test: leave the 5.5 V analog supply off (the stock sharp panel does not list it)");
 
+static int nob9;
+module_param(nob9, int, 0444);
+MODULE_PARM_DESC(nob9, "test: do not send the B9 strobe command");
+
+static int noleds;
+module_param(noleds, int, 0444);
+MODULE_PARM_DESC(noleds, "test: keep mode leaves the whole backlight chain as the bootloader set it");
+
 static int no14x;
 module_param(no14x, int, 0444);
 MODULE_PARM_DESC(no14x, "test: leave backlight GPIOs 144 and 140 alone");
@@ -224,6 +232,8 @@ static void neo3_b9(struct neo3_panel *ctx)
 	};
 	int i;
 
+	if (nob9)
+		return;
 	for (i = 0; i < cmd_links; i++)
 		ctx->dsi[i]->host->ops->transfer(ctx->dsi[i]->host, &msg);
 }
@@ -317,6 +327,12 @@ static int neo3_prepare(struct drm_panel *panel)
 		for (j = 0; j < ARRAY_SIZE(kregs); j++)
 			mipi_dsi_dcs_read(ctx->dsi[0], kregs[j], &val[j], 1);
 		dev_info(ctx->dev, "keep diag link 0: %*ph\n", (int)ARRAY_SIZE(val), val);
+		{
+			u8 b9[17] = { };
+			int n = mipi_dsi_dcs_read(ctx->dsi[0], 0xb9, b9, sizeof(b9));
+
+			dev_info(ctx->dev, "keep b9 (%d): %*ph\n", n, (int)sizeof(b9), b9);
+		}
 		for (i = 0; !novid && i < 2; i++)
 			msm_dsi_host_video_go(ctx->dsi[i]->host);
 		return 0;
@@ -410,7 +426,8 @@ static int neo3_enable(struct drm_panel *panel)
 		msm_dsi_host_force_clk_hs(ctx->dsi[i]->host);
 
 	if (keep) {
-		neo3_leds(ctx, 1);
+		if (!noleds)
+			neo3_leds(ctx, 1);
 		return 0;
 	}
 	if (!first_light)
