@@ -159,14 +159,6 @@
 			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
 		};
 
-		/* The panel's backlight supply, "chahei-vdd" in the stock tree (3.31 V, switched after the light is on). */
-		vreg_l10a_3p3: ldo10 {
-			regulator-name = "vreg_l10a_3p3";
-			regulator-min-microvolt = <3312000>;
-			regulator-max-microvolt = <3312000>;
-			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
-		};
-
 		/* The display panel's VDDIO (the stock panel supply table: 1.8 V). */
 		vreg_l14a_1p8: ldo14 {
 			regulator-name = "vreg_l14a_1p8";
@@ -339,7 +331,7 @@
 
 		vddio-supply = <&vreg_l14a_1p8>;
 		avdd-supply = <&vreg_panel_avdd>;
-		chahei-supply = <&vreg_l10a_3p3>;
+		chahei-supply = <&vreg_l10c_3p3>;
 
 		/* The stock panel's pwm: the second channel of the PM8150L block at 0xbc00 (the fifth LPG here). */
 		pwms = <&pm8150l_lpg 4 2000000>;
@@ -429,6 +421,14 @@
 	regulators-1 {
 		compatible = "qcom,pm8150l-rpmh-regulators";
 		qcom,pmic-id = "c";
+
+		/* The panel's backlight supply, "chahei-vdd" in the stock tree: ldoc10 (3.0 to 3.31 V), switched after the light is on. */
+		vreg_l10c_3p3: ldo10 {
+			regulator-name = "vreg_l10c_3p3";
+			regulator-min-microvolt = <3312000>;
+			regulator-max-microvolt = <3312000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
 
 		vreg_s8c_1p3: smps8 {
 			regulator-name = "vreg_s8c_1p3";
