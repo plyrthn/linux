@@ -549,6 +549,20 @@ static ssize_t neo3_dbg_write(struct file *f, const char __user *ubuf, size_t n,
 	tok = strsep(&p, " \n");
 	if (!tok || !*tok)
 		return -EINVAL;
+	if (*tok == 'R') {
+		int ms = 20;
+
+		if (p && *p)
+			kstrtoint(strsep(&p, " \n"), 10, &ms);
+		gpiod_direction_output(ctx->reset, 0);
+		msleep(20);
+		gpiod_set_value_cansleep(ctx->reset, 1);
+		msleep(20);
+		gpiod_set_value_cansleep(ctx->reset, 0);
+		msleep(ms);
+		snprintf(dbg_out, sizeof(dbg_out), "reset, waited %d ms\n", ms);
+		return n;
+	}
 	if (*tok == 'o') {
 		int ret = neo3_send(ctx, ctx->on_cmds, ctx->on_len, true);
 
