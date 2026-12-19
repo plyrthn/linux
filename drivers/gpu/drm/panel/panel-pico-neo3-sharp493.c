@@ -145,7 +145,7 @@ struct neo3_panel {
 	struct mipi_dsi_device *dsi[2];
 	struct drm_dsc_config dsc;
 	struct regulator_bulk_data supplies[ARRAY_SIZE(supply_names)];
-	struct gpio_desc *reset;
+	struct gpio_desc *reset, *vio;
 	struct gpio_descs *leds;
 	struct pwm_device *pwm;
 	struct regulator *chahei;
@@ -561,6 +561,31 @@ static ssize_t neo3_dbg_write(struct file *f, const char __user *ubuf, size_t n,
 		snprintf(dbg_out, sizeof(dbg_out), "clock %s\n", *tok == 'U' ? "LP" : "HS");
 		return n;
 	}
+	if (*tok == 'V' || *tok == 'S') {
+		int on = 0, k;
+
+		if (p && *p)
+			kstrtoint(strsep(&p, " \n"), 10, &on);
+		if (*tok == 'V' && ctx->vio) {
+			gpiod_direction_output(ctx->vio, on);
+		} else if (*tok == 'S') {
+			for (k = 0; k < ARRAY_SIZE(ctx->supplies); k++) {
+				int i = on ? k : ARRAY_SIZE(ctx->supplies) - 1 - k;
+
+				if (noavdd && i == 1)
+					continue;
+				if (on) {
+					regulator_enable(ctx->supplies[i].consumer);
+					if (!i)
+						msleep(20);
+				} else {
+					regulator_disable(ctx->supplies[i].consumer);
+				}
+			}
+		}
+		snprintf(dbg_out, sizeof(dbg_out), "%c %d\n", *tok, on);
+		return n;
+	}
 	if (*tok == 'R') {
 		int ms = 20;
 
@@ -655,6 +680,9 @@ static int neo3_probe(struct mipi_dsi_device *dsi)
 	ctx->reset = devm_gpiod_get(dev, "reset", GPIOD_ASIS);
 	if (IS_ERR(ctx->reset))
 		return dev_err_probe(dev, PTR_ERR(ctx->reset), "reset gpio\n");
+	ctx->vio = devm_gpiod_get_optional(dev, "vio", GPIOD_OUT_HIGH);
+	if (IS_ERR(ctx->vio))
+		return dev_err_probe(dev, PTR_ERR(ctx->vio), "vio gpio\n");
 	ctx->chahei = devm_regulator_get(dev, "chahei");
 	if (IS_ERR(ctx->chahei))
 		return dev_err_probe(dev, PTR_ERR(ctx->chahei), "chahei supply\n");

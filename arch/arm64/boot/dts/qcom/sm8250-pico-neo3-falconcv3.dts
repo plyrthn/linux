@@ -289,14 +289,6 @@
 		line-name = "vxr7200-off";
 	};
 
-	/* The stock display-vio-en line (133), high while the panel is in use. */
-	display-vio-hog {
-		gpio-hog;
-		gpios = <133 GPIO_ACTIVE_HIGH>;
-		output-high;
-		line-name = "display-vio-en";
-	};
-
 	/* The stock panel pins: the reset (75) and its neighbour 60, driven at 8 mA. */
 	display_reset_default: display-reset-default-state {
 		pins = "gpio75", "gpio60";
@@ -322,6 +314,8 @@
 		reg = <0>;
 
 		reset-gpios = <&tlmm 75 GPIO_ACTIVE_LOW>;
+		/* The stock display-vio-en line (133), high while the panel is in use. */
+		vio-gpios = <&tlmm 133 GPIO_ACTIVE_HIGH>;
 		backlight-gpios = <&tlmm 144 GPIO_ACTIVE_HIGH>, <&tlmm 140 GPIO_ACTIVE_HIGH>,
 				<&tlmm 119 GPIO_ACTIVE_HIGH>, <&tlmm 120 GPIO_ACTIVE_HIGH>,
 				<&tlmm 121 GPIO_ACTIVE_HIGH>, <&tlmm 29 GPIO_ACTIVE_HIGH>,
