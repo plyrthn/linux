@@ -117,6 +117,10 @@ static int no14x;
 module_param(no14x, int, 0444);
 MODULE_PARM_DESC(no14x, "test: leave backlight GPIOs 144 and 140 alone");
 
+static int hsresend;
+module_param(hsresend, int, 0444);
+MODULE_PARM_DESC(hsresend, "test: send the on commands again with the clock lane forced to HS, then read back (1: all, 2: sleep out only)");
+
 static int keep;
 module_param(keep, int, 0444);
 MODULE_PARM_DESC(keep, "test: leave the panel as the bootloader left it, no reset and no commands");
@@ -232,6 +236,7 @@ static void neo3_leds(struct neo3_panel *ctx, int value)
 
 void msm_dsi_host_force_clk_hs(struct mipi_dsi_host *host);
 int msm_dsi_host_video_go(struct mipi_dsi_host *host);
+void msm_dsi_host_unforce_clk_hs(struct mipi_dsi_host *host);
 
 static void neo3_supplies_off(struct neo3_panel *ctx)
 {
@@ -300,6 +305,23 @@ static int neo3_prepare(struct drm_panel *panel)
 		for (j = 0; j < ARRAY_SIZE(regs); j++)
 			mipi_dsi_dcs_read(ctx->dsi[i], regs[j], &val[j], 1);
 		dev_info(ctx->dev, "diag link %d: %*ph\n", i, (int)ARRAY_SIZE(val), val);
+	}
+	if (!ret && hsresend) {
+		static const u8 slp[] = { 0x05, 0x01, 0x00, 0x00, 0x78, 0x00, 0x01, 0x11 };
+		u8 mode = 0;
+		int err;
+
+		for (i = 0; i < 2; i++)
+			msm_dsi_host_force_clk_hs(ctx->dsi[i]->host);
+		msleep(50);
+		ret = hsresend == 1 ? neo3_send(ctx, ctx->on_cmds, ctx->on_len, true) :
+				      neo3_send(ctx, slp, sizeof(slp), true);
+		msleep(120);
+		for (i = 0; i < 2; i++)
+			msm_dsi_host_unforce_clk_hs(ctx->dsi[i]->host);
+		msleep(20);
+		err = mipi_dsi_dcs_get_power_mode(ctx->dsi[0], &mode);
+		dev_info(ctx->dev, "hs resend %d: send %d power mode %#04x (%d)\n", hsresend, ret, mode, err);
 	}
 	if (!ret && allon) {
 		static const u8 white[] = { 0x05, 0x01, 0x00, 0x00, 0x00, 0x00, 0x01, 0x23 };

@@ -2630,6 +2630,15 @@ static void late_vid_fn(struct work_struct *w)
 	dsi_op_mode_config(h, true, true);
 }
 
+void msm_dsi_host_unforce_clk_hs(struct mipi_dsi_host *host)
+{
+	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
+
+	dsi_write(msm_host, REG_DSI_LANE_CTRL,
+		  dsi_read(msm_host, REG_DSI_LANE_CTRL) & ~DSI_LANE_CTRL_CLKLN_HS_FORCE_REQUEST);
+}
+EXPORT_SYMBOL_GPL(msm_dsi_host_unforce_clk_hs);
+
 /* the panel calls this once its on commands went out with the clock lane in LP */
 void msm_dsi_host_force_clk_hs(struct mipi_dsi_host *host)
 {
