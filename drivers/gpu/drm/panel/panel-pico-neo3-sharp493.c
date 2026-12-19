@@ -533,7 +533,7 @@ static void neo3_dsc_check(struct neo3_panel *ctx)
  * register back (cat the file), "o" resends the stock on commands.
  */
 static struct neo3_panel *dbg_ctx;
-static char dbg_out[96];
+static char dbg_out[600];
 
 static ssize_t neo3_dbg_write(struct file *f, const char __user *ubuf, size_t n, loff_t *pos)
 {
@@ -632,7 +632,13 @@ static ssize_t neo3_dbg_write(struct file *f, const char __user *ubuf, size_t n,
 	}
 	if (!cnt)
 		return -EINVAL;
-	if (buf[0] == 'r') {
+	if (buf[0] == 'q' && cnt >= 2) {
+		u8 big[128] = { };
+		ssize_t r = mipi_dsi_dcs_read(ctx->dsi[link], data[0], big, min_t(int, data[1], 64));
+		int len = snprintf(dbg_out, sizeof(dbg_out), "link %d reg %02x (%zd): ", link, data[0], r);
+
+		len += snprintf(dbg_out + len, sizeof(dbg_out) - len, "%*phN\n", (int)min_t(int, data[1], 64), big);
+	} else if (buf[0] == 'r') {
 		u8 val = 0xee;
 		ssize_t r = mipi_dsi_dcs_read(ctx->dsi[link], data[0], &val, 1);
 
