@@ -125,6 +125,10 @@ static int novid;
 module_param(novid, int, 0444);
 MODULE_PARM_DESC(novid, "test: never start the video engine (debugfs experiments)");
 
+static int pcycle;
+module_param(pcycle, int, 0444);
+MODULE_PARM_DESC(pcycle, "test: power the panel I/O rail off for this many ms before the power-up");
+
 static int keep;
 module_param(keep, int, 0444);
 MODULE_PARM_DESC(keep, "test: leave the panel as the bootloader left it, no reset and no commands");
@@ -255,6 +259,13 @@ static int neo3_prepare(struct drm_panel *panel)
 {
 	struct neo3_panel *ctx = to_neo3_panel(panel);
 	int ret, i;
+
+	if (pcycle) {
+		gpiod_direction_output(ctx->reset, 1);
+		regulator_enable(ctx->supplies[0].consumer);
+		regulator_disable(ctx->supplies[0].consumer);
+		msleep(pcycle);
+	}
 
 	/* One after the other in the stock order: the I/O rail, then the 5.5 V analog one. */
 	for (i = 0; i < ARRAY_SIZE(ctx->supplies); i++) {
