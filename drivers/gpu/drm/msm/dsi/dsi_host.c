@@ -103,6 +103,7 @@ struct msm_dsi_host {
 	struct mipi_dsi_host base;
 
 	struct delayed_work late_vid_work;
+	bool vid_go;
 	struct platform_device *pdev;
 	struct drm_device *dev;
 
@@ -2618,6 +2619,10 @@ static int late_vid;
 module_param(late_vid, int, 0444);
 MODULE_PARM_DESC(late_vid, "test: start the video engine this many ms after host enable");
 
+static int defer_vid;
+module_param(defer_vid, int, 0444);
+MODULE_PARM_DESC(defer_vid, "test: the panel starts the video engine after its on commands, as the stock kernel does");
+
 static void late_vid_fn(struct work_struct *w)
 {
 	struct msm_dsi_host *h = container_of(to_delayed_work(w), struct msm_dsi_host, late_vid_work);
@@ -2638,6 +2643,10 @@ EXPORT_SYMBOL_GPL(msm_dsi_host_force_clk_hs);
 int msm_dsi_host_enable(struct mipi_dsi_host *host)
 {
 	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
+
+	/* defer_vid: the panel starts the video engine itself once its on commands went out */
+	if (defer_vid && !msm_host->vid_go)
+		return 0;
 
 	if (late_vid && (msm_host->mode_flags & MIPI_DSI_MODE_VIDEO)) {
 		INIT_DELAYED_WORK(&msm_host->late_vid_work, late_vid_fn);
@@ -2661,9 +2670,22 @@ int msm_dsi_host_enable(struct mipi_dsi_host *host)
 	return 0;
 }
 
+int msm_dsi_host_video_go(struct mipi_dsi_host *host)
+{
+	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
+
+	if (!defer_vid)
+		return 0;
+	msm_host->vid_go = true;
+	return msm_dsi_host_enable(host);
+}
+EXPORT_SYMBOL_GPL(msm_dsi_host_video_go);
+
 int msm_dsi_host_disable(struct mipi_dsi_host *host)
 {
 	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
+
+	msm_host->vid_go = false;
 
 	msm_host->enabled = false;
 	dsi_op_mode_config(msm_host,

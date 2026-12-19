@@ -94,6 +94,10 @@ static int wake;
 module_param(wake, int, 0444);
 MODULE_PARM_DESC(wake, "test: send sleep out and display on again after the on commands, read back");
 
+static int diag;
+module_param(diag, int, 0444);
+MODULE_PARM_DESC(diag, "test: read the panel's status registers after the on commands");
+
 static int keep;
 module_param(keep, int, 0444);
 MODULE_PARM_DESC(keep, "test: leave the panel as the bootloader left it, no reset and no commands");
@@ -206,6 +210,7 @@ static void neo3_leds(struct neo3_panel *ctx, int value)
 }
 
 void msm_dsi_host_force_clk_hs(struct mipi_dsi_host *host);
+int msm_dsi_host_video_go(struct mipi_dsi_host *host);
 
 static int neo3_prepare(struct drm_panel *panel)
 {
@@ -243,6 +248,15 @@ static int neo3_prepare(struct drm_panel *panel)
 
 		dev_info(ctx->dev, "link %d power mode %#04x (%d)\n", i, mode, err);
 	}
+	for (i = 0; !ret && diag && i < 2; i++) {
+		static const u8 regs[] = { 0x05, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f, 0x03, 0xda, 0xdb, 0xdc };
+		u8 val[ARRAY_SIZE(regs)] = { };
+		int j;
+
+		for (j = 0; j < ARRAY_SIZE(regs); j++)
+			mipi_dsi_dcs_read(ctx->dsi[i], regs[j], &val[j], 1);
+		dev_info(ctx->dev, "diag link %d: %*ph\n", i, (int)ARRAY_SIZE(val), val);
+	}
 	for (i = 0; !ret && wake && i < wake; i++) {
 		u8 mode = 0;
 		int err;
@@ -257,8 +271,12 @@ static int neo3_prepare(struct drm_panel *panel)
 	if (ret) {
 		gpiod_set_value_cansleep(ctx->reset, 1);
 		regulator_bulk_disable(ARRAY_SIZE(ctx->supplies), ctx->supplies);
+		return ret;
 	}
-	return ret;
+	/* with msm.defer_vid the video engine starts now, after the on commands as in the stock kernel */
+	for (i = 0; i < 2; i++)
+		msm_dsi_host_video_go(ctx->dsi[i]->host);
+	return 0;
 }
 
 static int neo3_enable(struct drm_panel *panel)
