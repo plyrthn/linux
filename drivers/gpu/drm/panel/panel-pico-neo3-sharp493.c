@@ -98,6 +98,13 @@ static int diag;
 module_param(diag, int, 0444);
 MODULE_PARM_DESC(diag, "test: read the panel's status registers after the on commands");
 
+static int twice;
+module_param(twice, int, 0444);
+MODULE_PARM_DESC(twice, "test: send the on commands again this many times before the video starts");
+
+static int twice_ms = 300;
+module_param(twice_ms, int, 0444);
+
 static int keep;
 module_param(keep, int, 0444);
 MODULE_PARM_DESC(keep, "test: leave the panel as the bootloader left it, no reset and no commands");
@@ -256,6 +263,15 @@ static int neo3_prepare(struct drm_panel *panel)
 		for (j = 0; j < ARRAY_SIZE(regs); j++)
 			mipi_dsi_dcs_read(ctx->dsi[i], regs[j], &val[j], 1);
 		dev_info(ctx->dev, "diag link %d: %*ph\n", i, (int)ARRAY_SIZE(val), val);
+	}
+	for (i = 0; !ret && i < twice; i++) {
+		u8 mode = 0;
+		int err;
+
+		msleep(twice_ms);
+		ret = neo3_send(ctx, ctx->on_cmds, ctx->on_len, true);
+		err = mipi_dsi_dcs_get_power_mode(ctx->dsi[0], &mode);
+		dev_info(ctx->dev, "twice %d: send %d power mode %#04x (%d)\n", i, ret, mode, err);
 	}
 	for (i = 0; !ret && wake && i < wake; i++) {
 		u8 mode = 0;
