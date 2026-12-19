@@ -263,8 +263,19 @@ static int neo3_prepare(struct drm_panel *panel)
 			msleep(20);
 	}
 
-	if (keep)
+	if (keep) {
+		static const u8 kregs[] = { 0x05, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f, 0x03 };
+		u8 val[ARRAY_SIZE(kregs)] = { };
+		int j;
+
+		/* the panel as the bootloader left it: what does it report? */
+		for (j = 0; j < ARRAY_SIZE(kregs); j++)
+			mipi_dsi_dcs_read(ctx->dsi[0], kregs[j], &val[j], 1);
+		dev_info(ctx->dev, "keep diag link 0: %*ph\n", (int)ARRAY_SIZE(val), val);
+		for (i = 0; i < 2; i++)
+			msm_dsi_host_video_go(ctx->dsi[i]->host);
 		return 0;
+	}
 
 	/* The stock reset sequence: released 20 ms, held 20 ms, released 20 ms. */
 	gpiod_direction_output(ctx->reset, 0);
