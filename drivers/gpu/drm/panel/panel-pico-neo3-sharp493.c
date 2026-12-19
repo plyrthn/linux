@@ -561,6 +561,15 @@ static ssize_t neo3_dbg_write(struct file *f, const char __user *ubuf, size_t n,
 		snprintf(dbg_out, sizeof(dbg_out), "clock %s\n", *tok == 'U' ? "LP" : "HS");
 		return n;
 	}
+	if (*tok == 'B') {
+		int on = 0;
+
+		if (p && *p)
+			kstrtoint(strsep(&p, " \n"), 10, &on);
+		neo3_leds(ctx, on);
+		snprintf(dbg_out, sizeof(dbg_out), "B %d\n", on);
+		return n;
+	}
 	if (*tok == 'V' || *tok == 'S') {
 		int on = 0, k;
 
