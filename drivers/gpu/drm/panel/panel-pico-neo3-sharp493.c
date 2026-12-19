@@ -129,6 +129,10 @@ static int pcycle;
 module_param(pcycle, int, 0444);
 MODULE_PARM_DESC(pcycle, "test: power the panel I/O rail off for this many ms before the power-up");
 
+static int postread;
+module_param(postread, int, 0444);
+MODULE_PARM_DESC(postread, "test: after first light let the clock lane go back to LP and read the power mode");
+
 static int keep;
 module_param(keep, int, 0444);
 MODULE_PARM_DESC(keep, "test: leave the panel as the bootloader left it, no reset and no commands");
@@ -403,6 +407,16 @@ static int neo3_enable(struct drm_panel *panel)
 		dev_info(ctx->dev, "first light try %d: send %d power mode %#04x (%d)\n", i, ret, mode, err);
 		if (mode & 0x10)
 			break;
+	}
+	if (postread) {
+		u8 mode = 0;
+		int err;
+
+		for (i = 0; i < 2; i++)
+			msm_dsi_host_unforce_clk_hs(ctx->dsi[i]->host);
+		msleep(150);
+		err = mipi_dsi_dcs_get_power_mode(ctx->dsi[0], &mode);
+		dev_info(ctx->dev, "after first light, clock lane back to LP: power mode %#04x (%d)\n", mode, err);
 	}
 	neo3_leds(ctx, 1);
 	return 0;
