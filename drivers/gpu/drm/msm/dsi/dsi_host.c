@@ -2634,8 +2634,11 @@ void msm_dsi_host_unforce_clk_hs(struct mipi_dsi_host *host)
 {
 	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
 
+	if (msm_host->late_phy)
+		msm_dsi_phy_set_continuous_clock(msm_host->late_phy, false);
 	dsi_write(msm_host, REG_DSI_LANE_CTRL,
-		  dsi_read(msm_host, REG_DSI_LANE_CTRL) & ~DSI_LANE_CTRL_CLKLN_HS_FORCE_REQUEST);
+		  (dsi_read(msm_host, REG_DSI_LANE_CTRL) & ~DSI_LANE_CTRL_CLKLN_HS_FORCE_REQUEST) |
+		  DSI_LANE_CTRL_HS_REQ_SEL_PHY);
 }
 EXPORT_SYMBOL_GPL(msm_dsi_host_unforce_clk_hs);
 

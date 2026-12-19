@@ -319,7 +319,7 @@ static int neo3_prepare(struct drm_panel *panel)
 		msleep(120);
 		for (i = 0; i < 2; i++)
 			msm_dsi_host_unforce_clk_hs(ctx->dsi[i]->host);
-		msleep(20);
+		msleep(150);
 		err = mipi_dsi_dcs_get_power_mode(ctx->dsi[0], &mode);
 		dev_info(ctx->dev, "hs resend %d: send %d power mode %#04x (%d)\n", hsresend, ret, mode, err);
 	}
