@@ -109,6 +109,14 @@ static int allon;
 module_param(allon, int, 0444);
 MODULE_PARM_DESC(allon, "test: DCS all pixels on after the on commands");
 
+static int noavdd;
+module_param(noavdd, int, 0444);
+MODULE_PARM_DESC(noavdd, "test: leave the 5.5 V analog supply off (the stock sharp panel does not list it)");
+
+static int no14x;
+module_param(no14x, int, 0444);
+MODULE_PARM_DESC(no14x, "test: leave backlight GPIOs 144 and 140 alone");
+
 static int keep;
 module_param(keep, int, 0444);
 MODULE_PARM_DESC(keep, "test: leave the panel as the bootloader left it, no reset and no commands");
@@ -205,6 +213,8 @@ static void neo3_leds(struct neo3_panel *ctx, int value)
 		/* 119, 120 and 121 carry the stock level */
 		if (value && i >= 2 && i <= 4)
 			v = mask[clamp(bl_level, 1, 7)] >> (i - 2) & 1;
+		if (no14x && i < 2)
+			continue;
 		if (i != 5)
 			gpiod_direction_output(ctx->leds->desc[i], v);
 	}
@@ -223,6 +233,15 @@ static void neo3_leds(struct neo3_panel *ctx, int value)
 void msm_dsi_host_force_clk_hs(struct mipi_dsi_host *host);
 int msm_dsi_host_video_go(struct mipi_dsi_host *host);
 
+static void neo3_supplies_off(struct neo3_panel *ctx)
+{
+	int i;
+
+	for (i = ARRAY_SIZE(ctx->supplies) - 1; i >= 0; i--)
+		if (!(noavdd && i == 1))
+			regulator_disable(ctx->supplies[i].consumer);
+}
+
 static int neo3_prepare(struct drm_panel *panel)
 {
 	struct neo3_panel *ctx = to_neo3_panel(panel);
@@ -230,10 +249,13 @@ static int neo3_prepare(struct drm_panel *panel)
 
 	/* One after the other in the stock order: the I/O rail, then the 5.5 V analog one. */
 	for (i = 0; i < ARRAY_SIZE(ctx->supplies); i++) {
+		if (noavdd && i == 1)
+			continue;
 		ret = regulator_enable(ctx->supplies[i].consumer);
 		if (ret) {
 			while (--i >= 0)
-				regulator_disable(ctx->supplies[i].consumer);
+				if (!(noavdd && i == 1))
+					regulator_disable(ctx->supplies[i].consumer);
 			return ret;
 		}
 		/* the stock supply table: 20 ms after vddio */
@@ -297,7 +319,7 @@ static int neo3_prepare(struct drm_panel *panel)
 	}
 	if (ret) {
 		gpiod_set_value_cansleep(ctx->reset, 1);
-		regulator_bulk_disable(ARRAY_SIZE(ctx->supplies), ctx->supplies);
+		neo3_supplies_off(ctx);
 		return ret;
 	}
 	/* with msm.defer_vid the video engine starts now, after the on commands as in the stock kernel */
@@ -351,7 +373,7 @@ static int neo3_unprepare(struct drm_panel *panel)
 	/* The stock power-off commands go in high-speed mode. */
 	neo3_send(ctx, ctx->off_cmds, ctx->off_len, false);
 	gpiod_set_value_cansleep(ctx->reset, 1);
-	regulator_bulk_disable(ARRAY_SIZE(ctx->supplies), ctx->supplies);
+	neo3_supplies_off(ctx);
 	return 0;
 }
 
