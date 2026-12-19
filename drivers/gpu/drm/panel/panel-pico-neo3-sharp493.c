@@ -109,6 +109,9 @@ static int allon;
 module_param(allon, int, 0444);
 MODULE_PARM_DESC(allon, "test: DCS all pixels on after the on commands");
 
+static int eot;
+module_param(eot, int, 0444);
+MODULE_PARM_DESC(eot, "test: let the DSI host append EoT packets (the stock tree does not)");
 static int noavdd;
 module_param(noavdd, int, 0444);
 MODULE_PARM_DESC(noavdd, "test: leave the 5.5 V analog supply off (the stock sharp panel does not list it)");
@@ -747,7 +750,8 @@ static int neo3_probe(struct mipi_dsi_device *dsi)
 		link->lanes = 4;
 		link->format = MIPI_DSI_FMT_RGB888;
 		/* Non-burst with sync events, as the stock tree sets. */
-		link->mode_flags = MIPI_DSI_MODE_VIDEO | (nc_clk ? MIPI_DSI_CLOCK_NON_CONTINUOUS : 0);
+		link->mode_flags = MIPI_DSI_MODE_VIDEO | (nc_clk ? MIPI_DSI_CLOCK_NON_CONTINUOUS : 0) |
+				   (eot ? 0 : MIPI_DSI_MODE_NO_EOT_PACKET);
 		link->dsc = (nodsc == 1 || nodsc == 3) ? NULL : &ctx->dsc;
 		link->dsc_slice_per_pkt = 2;
 		ret = devm_mipi_dsi_attach(dev, link);
