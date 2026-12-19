@@ -78,6 +78,10 @@ static int bl_level = 7;
 module_param(bl_level, int, 0444);
 MODULE_PARM_DESC(bl_level, "backlight level 1..7 on the three level lines (stock levels)");
 
+static int pwm_max = 1000000;
+module_param(pwm_max, int, 0444);
+MODULE_PARM_DESC(pwm_max, "test: cap on the backlight pwm duty, in ppm");
+
 static int nochahei;
 module_param(nochahei, int, 0444);
 MODULE_PARM_DESC(nochahei, "test: leave the backlight supply off");
@@ -188,7 +192,7 @@ static void neo3_leds(struct neo3_panel *ctx, int value)
 	if (!value)
 		return;
 	for (i = 0; i < ARRAY_SIZE(ramp); i++) {
-		neo3_pwm(ctx, ramp[i][0]);
+		neo3_pwm(ctx, min(ramp[i][0], pwm_max));
 		if (ramp[i][1])
 			msleep(ramp[i][1]);
 	}
