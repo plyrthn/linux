@@ -2711,6 +2711,7 @@ int msm_dsi_host_disable(struct mipi_dsi_host *host)
 
 	return 0;
 }
+EXPORT_SYMBOL_GPL(msm_dsi_host_disable);
 
 static void msm_dsi_sfpb_config(struct msm_dsi_host *msm_host, bool enable)
 {

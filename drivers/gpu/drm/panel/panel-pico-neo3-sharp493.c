@@ -249,6 +249,7 @@ static void neo3_leds(struct neo3_panel *ctx, int value)
 void msm_dsi_host_force_clk_hs(struct mipi_dsi_host *host);
 int msm_dsi_host_video_go(struct mipi_dsi_host *host);
 void msm_dsi_host_unforce_clk_hs(struct mipi_dsi_host *host);
+int msm_dsi_host_disable(struct mipi_dsi_host *host);
 
 static void neo3_supplies_off(struct neo3_panel *ctx)
 {
@@ -559,6 +560,12 @@ static ssize_t neo3_dbg_write(struct file *f, const char __user *ubuf, size_t n,
 				msm_dsi_host_force_clk_hs(ctx->dsi[k]->host);
 		}
 		snprintf(dbg_out, sizeof(dbg_out), "clock %s\n", *tok == 'U' ? "LP" : "HS");
+		return n;
+	}
+	if (*tok == 'X') {
+		msm_dsi_host_disable(ctx->dsi[0]->host);
+		msm_dsi_host_disable(ctx->dsi[1]->host);
+		snprintf(dbg_out, sizeof(dbg_out), "video engines off\n");
 		return n;
 	}
 	if (*tok == 'B') {
