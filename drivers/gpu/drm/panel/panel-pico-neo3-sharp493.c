@@ -212,6 +212,22 @@ static void neo3_pwm(struct neo3_panel *ctx, int duty_ppm)
 	pwm_apply_might_sleep(ctx->pwm, &state);
 }
 
+/* The stock backlight pulse command (B9) for 120 Hz: the panel's own strobe widths, full level. */
+static void neo3_b9(struct neo3_panel *ctx)
+{
+	static const u8 payload[] = { 0xb9, 0x0c, 0xf4, 0x01, 0x26, 0, 0, 0, 0, 0x05, 0xb4, 0x01, 0x26, 0, 0, 0, 0 };
+	struct mipi_dsi_msg msg = {
+		.type = MIPI_DSI_DCS_LONG_WRITE,
+		.flags = MIPI_DSI_MSG_USE_LPM,
+		.tx_len = sizeof(payload),
+		.tx_buf = payload,
+	};
+	int i;
+
+	for (i = 0; i < cmd_links; i++)
+		ctx->dsi[i]->host->ops->transfer(ctx->dsi[i]->host, &msg);
+}
+
 /* The stock order: the brightness and enable lines, the PWM ramp, then the main enable (29). */
 static void neo3_leds(struct neo3_panel *ctx, int value)
 {
@@ -247,6 +263,7 @@ static void neo3_leds(struct neo3_panel *ctx, int value)
 	gpiod_direction_output(ctx->leds->desc[5], 1);
 	if (!nochahei && regulator_enable(ctx->chahei))
 		dev_warn(ctx->dev, "backlight supply\n");
+	neo3_b9(ctx);
 }
 
 void msm_dsi_host_force_clk_hs(struct mipi_dsi_host *host);
