@@ -121,6 +121,10 @@ static int hsresend;
 module_param(hsresend, int, 0444);
 MODULE_PARM_DESC(hsresend, "test: send the on commands again with the clock lane forced to HS, then read back (1: all, 2: sleep out only)");
 
+static int novid;
+module_param(novid, int, 0444);
+MODULE_PARM_DESC(novid, "test: never start the video engine (debugfs experiments)");
+
 static int keep;
 module_param(keep, int, 0444);
 MODULE_PARM_DESC(keep, "test: leave the panel as the bootloader left it, no reset and no commands");
@@ -356,7 +360,7 @@ static int neo3_prepare(struct drm_panel *panel)
 		return ret;
 	}
 	/* with msm.defer_vid the video engine starts now, after the on commands as in the stock kernel */
-	for (i = 0; i < 2; i++)
+	for (i = 0; !novid && i < 2; i++)
 		msm_dsi_host_video_go(ctx->dsi[i]->host);
 	return 0;
 }
