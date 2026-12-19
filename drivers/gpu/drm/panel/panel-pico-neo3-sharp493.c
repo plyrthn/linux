@@ -565,6 +565,17 @@ static ssize_t neo3_dbg_write(struct file *f, const char __user *ubuf, size_t n,
 		snprintf(dbg_out, sizeof(dbg_out), "clock %s\n", *tok == 'U' ? "LP" : "HS");
 		return n;
 	}
+	if (*tok == 'E') {
+		int l = 0;
+
+		if (p && *p)
+			kstrtoint(strsep(&p, " \n"), 10, &l);
+		l = clamp(l, 0, 1);
+		msm_dsi_host_disable(ctx->dsi[l]->host);
+		msm_dsi_host_video_go(ctx->dsi[l]->host);
+		snprintf(dbg_out, sizeof(dbg_out), "video engine %d restarted\n", l);
+		return n;
+	}
 	if (*tok == 'X') {
 		msm_dsi_host_disable(ctx->dsi[0]->host);
 		msm_dsi_host_disable(ctx->dsi[1]->host);
