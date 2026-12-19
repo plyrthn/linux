@@ -17,6 +17,7 @@
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/of_graph.h>
+#include <linux/pwm.h>
 #include <linux/debugfs.h>
 #include <linux/regulator/consumer.h>
 #include <linux/uaccess.h>
@@ -91,6 +92,7 @@ struct neo3_panel {
 	struct regulator_bulk_data supplies[ARRAY_SIZE(supply_names)];
 	struct gpio_desc *reset;
 	struct gpio_descs *leds;
+	struct pwm_device *pwm;
 	const u8 *on_cmds, *off_cmds;
 	int on_len, off_len;
 };
@@ -137,12 +139,42 @@ static int neo3_send(struct neo3_panel *ctx, const u8 *seq, int len, bool lpm)
 	return pos == len ? 0 : -EINVAL;
 }
 
+/* The PMIC PWM steps the light's charge pump up before the enable line (the stock soft start). */
+static void neo3_pwm(struct neo3_panel *ctx, int duty_ppm)
+{
+	struct pwm_state state;
+
+	if (!ctx->pwm)
+		return;
+	pwm_init_state(ctx->pwm, &state);
+	state.period = 2000000;
+	state.duty_cycle = (u64)state.period * duty_ppm / 1000000;
+	state.enabled = duty_ppm;
+	pwm_apply_might_sleep(ctx->pwm, &state);
+}
+
+/* The stock order: the brightness and enable lines, the PWM ramp, then the main enable (29). */
 static void neo3_leds(struct neo3_panel *ctx, int value)
 {
-	int i;
+	static const int ramp[][2] = { { 350000, 100 }, { 395000, 130 }, { 410000, 170 },
+				       { 420000, 50 }, { 425000, 50 }, { 1000000, 0 } };
+	int i, n = ctx->leds->ndescs;
 
-	for (i = 0; i < ctx->leds->ndescs; i++)
-		gpiod_direction_output(ctx->leds->desc[i], value);
+	if (!value) {
+		gpiod_direction_output(ctx->leds->desc[5], 0);
+		neo3_pwm(ctx, 0);
+	}
+	for (i = 0; i < n; i++)
+		if (i != 5)
+			gpiod_direction_output(ctx->leds->desc[i], value);
+	if (!value)
+		return;
+	for (i = 0; i < ARRAY_SIZE(ramp); i++) {
+		neo3_pwm(ctx, ramp[i][0]);
+		if (ramp[i][1])
+			msleep(ramp[i][1]);
+	}
+	gpiod_direction_output(ctx->leds->desc[5], 1);
 }
 
 void msm_dsi_host_force_clk_hs(struct mipi_dsi_host *host);
@@ -435,6 +467,13 @@ static int neo3_probe(struct mipi_dsi_device *dsi)
 	ctx->reset = devm_gpiod_get(dev, "reset", GPIOD_ASIS);
 	if (IS_ERR(ctx->reset))
 		return dev_err_probe(dev, PTR_ERR(ctx->reset), "reset gpio\n");
+	ctx->pwm = devm_pwm_get(dev, NULL);
+	if (IS_ERR(ctx->pwm)) {
+		if (PTR_ERR(ctx->pwm) == -EPROBE_DEFER)
+			return -EPROBE_DEFER;
+		dev_warn(dev, "no backlight pwm: %pe\n", ctx->pwm);
+		ctx->pwm = NULL;
+	}
 	ctx->leds = devm_gpiod_get_array(dev, "backlight", GPIOD_ASIS);
 	if (IS_ERR(ctx->leds))
 		return dev_err_probe(dev, PTR_ERR(ctx->leds), "backlight gpios\n");

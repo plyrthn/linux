@@ -332,6 +332,9 @@
 		vddio-supply = <&vreg_l14a_1p8>;
 		avdd-supply = <&vreg_panel_avdd>;
 
+		/* The stock panel's pwm: the second channel of the PM8150L block at 0xbc00 (the fifth LPG here). */
+		pwms = <&pm8150l_lpg 4 2000000>;
+
 		ports {
 			#address-cells = <1>;
 			#size-cells = <0>;
@@ -392,6 +395,10 @@
 
 &gpu_zap_shader {
 	firmware-name = "qcom/sm8250/pico/falconcv3/a650_zap.mdt";
+};
+
+&pm8150l_lpg {
+	status = "okay";
 };
 
 /* The LED backlight: PM8150L's WLED boost (the stock tree has it as the panel's light). */
