@@ -307,7 +307,8 @@ static int neo3_prepare(struct drm_panel *panel)
 
 	/* One after the other in the stock order: the I/O rail, then the 5.5 V analog one. */
 	for (i = 0; i < ARRAY_SIZE(ctx->supplies); i++) {
-		if (noavdd && i == 1)
+		/* noavdd=2: no supply votes at all, the bootloader's rails stay as they are */
+		if (noavdd == 2 || (noavdd && i == 1))
 			continue;
 		ret = regulator_enable(ctx->supplies[i].consumer);
 		if (ret) {
