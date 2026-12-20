@@ -2578,6 +2578,9 @@ void msm_dsi_host_reset_phy(struct mipi_dsi_host *host)
 	struct msm_dsi_host *msm_host = to_msm_dsi_host(host);
 
 	DBG("");
+	/* skip bit 0: a PHY reset would wipe the bootloader's PHY setup */
+	if (msm_skip & 1)
+		return;
 	dsi_write(msm_host, REG_DSI_PHY_RESET, DSI_PHY_RESET_RESET);
 	/* Make sure fully reset */
 	wmb();

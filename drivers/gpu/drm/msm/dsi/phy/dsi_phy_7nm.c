@@ -686,6 +686,10 @@ static int dsi_7nm_pll_restore_state(struct msm_dsi_phy *phy)
 	u32 val;
 	int ret;
 
+	/* skip bit 0: the cached state came from a PLL read with the bias off, do not write it back */
+	if (msm_skip & 1)
+		return 0;
+
 	val = readl(pll_7nm->phy->pll_base + REG_DSI_7nm_PHY_PLL_PLL_OUTDIV_RATE);
 	val &= ~0x3;
 	val |= cached->pll_out_div;
