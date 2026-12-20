@@ -33,6 +33,10 @@ extern int msm_hold;
 #include "msm_gem.h"
 #include "phy/dsi_phy.h"
 
+static int vid0 = -1, vid1 = -1;
+module_param(vid0, int, 0444);
+module_param(vid1, int, 0444);
+
 #define DSI_RESET_TOGGLE_DELAY_MS 20
 
 static int dsi_populate_dsc_params(struct msm_dsi_host *msm_host, struct drm_dsc_config *dsc);
@@ -856,6 +860,8 @@ static void dsi_ctrl_enable(struct msm_dsi_host *msm_host,
 		data |= DSI_VID_CFG0_VIRT_CHANNEL(msm_host->channel);
 		if (msm_dsi_host_is_wide_bus_enabled(&msm_host->base))
 			data |= DSI_VID_CFG0_DATABUS_WIDEN;
+		if ((msm_host->id ? vid1 : vid0) >= 0)
+			data = msm_host->id ? vid1 : vid0;
 		dsi_write(msm_host, REG_DSI_VID_CFG0, data);
 
 		/* Do not swap RGB colors */
