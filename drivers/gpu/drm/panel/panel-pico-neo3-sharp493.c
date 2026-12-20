@@ -144,6 +144,9 @@ static int postread;
 module_param(postread, int, 0444);
 MODULE_PARM_DESC(postread, "test: after first light let the clock lane go back to LP and read the power mode");
 
+static int keepcmd;
+module_param(keepcmd, int, 0444);
+MODULE_PARM_DESC(keepcmd, "test: keep mode sends the on commands again this many ms after the video restarted");
 static int nodiag;
 module_param(nodiag, int, 0444);
 MODULE_PARM_DESC(nodiag, "test: keep mode sends no DCS reads at the first commit");
@@ -431,6 +434,16 @@ static int neo3_enable(struct drm_panel *panel)
 		msm_dsi_host_force_clk_hs(ctx->dsi[i]->host);
 
 	if (keep) {
+		/* keepcmd: the video stream just restarted under the panel, send the on commands again */
+		if (keepcmd) {
+			u8 mode = 0;
+			int ret, err;
+
+			msleep(keepcmd);
+			ret = neo3_send(ctx, ctx->on_cmds, ctx->on_len, true);
+			err = mipi_dsi_dcs_get_power_mode(ctx->dsi[0], &mode);
+			dev_info(ctx->dev, "keep resend: send %d power mode %#04x (%d)\n", ret, mode, err);
+		}
 		if (!noleds)
 			neo3_leds(ctx, 1);
 		return 0;
