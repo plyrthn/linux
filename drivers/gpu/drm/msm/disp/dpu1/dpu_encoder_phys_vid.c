@@ -9,6 +9,7 @@
 #include "dpu_core_irq.h"
 #include "dpu_formats.h"
 #include "dpu_trace.h"
+extern int msm_skip;
 #include "disp/msm_disp_snapshot.h"
 #include "msm_dsc_helper.h"
 
@@ -557,11 +558,14 @@ static void dpu_encoder_phys_vid_enable(struct dpu_encoder_phys *phys_enc)
 	if (WARN_ON(!phys_enc->hw_intf->ops.enable_timing))
 		return;
 
-	dpu_encoder_helper_split_config(phys_enc, phys_enc->hw_intf->idx);
+	if (!(msm_skip & 32))
+		dpu_encoder_helper_split_config(phys_enc, phys_enc->hw_intf->idx);
 
-	dpu_encoder_helper_phys_setup_cdm(phys_enc, fmt, CDM_CDWN_OUTPUT_HDMI);
+	if (!(msm_skip & 64))
+		dpu_encoder_helper_phys_setup_cdm(phys_enc, fmt, CDM_CDWN_OUTPUT_HDMI);
 
-	dpu_encoder_phys_vid_setup_timing_engine(phys_enc);
+	if (!(msm_skip & 128))
+		dpu_encoder_phys_vid_setup_timing_engine(phys_enc);
 
 	/*
 	 * For single flush cases (dual-ctl or pp-split), skip setting the
