@@ -34,6 +34,7 @@
 #include "dpu_encoder_phys.h"
 #include "dpu_crtc.h"
 #include "dpu_trace.h"
+extern int msm_skip;
 #include "dpu_core_irq.h"
 #include "disp/msm_disp_snapshot.h"
 
@@ -1495,20 +1496,21 @@ static void dpu_encoder_virt_atomic_enable(struct drm_encoder *drm_enc,
 			     cur_mode->vdisplay);
 
 	/* always enable slave encoder before master */
-	if (dpu_enc->cur_slave && dpu_enc->cur_slave->ops.enable)
+	if (!(msm_skip & 4) && dpu_enc->cur_slave && dpu_enc->cur_slave->ops.enable)
 		dpu_enc->cur_slave->ops.enable(dpu_enc->cur_slave);
 
-	if (dpu_enc->cur_master && dpu_enc->cur_master->ops.enable)
+	if (!(msm_skip & 4) && dpu_enc->cur_master && dpu_enc->cur_master->ops.enable)
 		dpu_enc->cur_master->ops.enable(dpu_enc->cur_master);
 
-	ret = dpu_encoder_resource_control(drm_enc, DPU_ENC_RC_EVENT_KICKOFF);
+	ret = (msm_skip & 8) ? 0 : dpu_encoder_resource_control(drm_enc, DPU_ENC_RC_EVENT_KICKOFF);
 	if (ret) {
 		DPU_ERROR_ENC(dpu_enc, "dpu resource control failed: %d\n",
 				ret);
 		goto out;
 	}
 
-	_dpu_encoder_virt_enable_helper(drm_enc);
+	if (!(msm_skip & 16))
+		_dpu_encoder_virt_enable_helper(drm_enc);
 
 	dpu_enc->enabled = true;
 
