@@ -2252,7 +2252,8 @@ static void dpu_encoder_prep_dsc(struct dpu_encoder_virt *dpu_enc,
 	if (enc_master->intf_mode == INTF_MODE_VIDEO)
 		dsc_common_mode |= DSC_MODE_VIDEO;
 
-	if (dsc_split)
+	/* dsc_split=2: split panel mode, the picture width is already the whole panel's */
+	if (dsc_split == 1)
 		pic_width *= num_intf;
 
 	this_frame_slices = pic_width / dsc->slice_width;
@@ -2264,7 +2265,7 @@ static void dpu_encoder_prep_dsc(struct dpu_encoder_virt *dpu_enc,
 	if (dsc_split) {
 		struct drm_dsc_config full = *dsc;
 
-		full.pic_width = dsc->pic_width * num_intf;
+		full.pic_width = dsc->pic_width * (dsc_split == 1 ? num_intf : 1);
 		for (i = 0; i < num_dsc; i++)
 			dpu_encoder_dsc_pipe_cfg(ctl, hw_dsc[i], hw_pp[i],
 						 &full, dsc_common_mode, initial_lines);
