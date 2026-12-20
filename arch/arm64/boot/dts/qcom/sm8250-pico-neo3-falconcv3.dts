@@ -300,6 +300,7 @@
 
 &mdss {
 	status = "okay";
+	memory-region = <&cont_splash_region>;
 };
 
 /* One Sharp 493 panel on both DSI links, as one bonded output: the first link is the master. */

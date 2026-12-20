@@ -6,6 +6,8 @@
 
 #include <linux/adreno-smmu-priv.h>
 #include <linux/io-pgtable.h>
+#include <linux/of.h>
+#include <linux/of_address.h>
 #include <linux/kmemleak.h>
 #include "msm_drv.h"
 #include "msm_gpu_trace.h"
@@ -975,6 +977,23 @@ struct msm_mmu *msm_iommu_disp_new(struct device *dev, unsigned long quirks)
 
 	iommu = to_msm_iommu(mmu);
 	iommu_set_fault_handler(iommu->domain, msm_disp_fault_handler, iommu);
+
+	/* bootloader splash is still scanned out by physical address, map it 1:1 */
+	for (int i = 0; ; i++) {
+		struct device_node *np = of_parse_phandle(dev->of_node, "memory-region", i);
+		struct resource r;
+		int ret;
+
+		if (!np)
+			break;
+		ret = of_address_to_resource(np, 0, &r);
+		of_node_put(np);
+		if (ret)
+			continue;
+		ret = iommu_map(iommu->domain, r.start, r.start, resource_size(&r),
+				IOMMU_READ, GFP_KERNEL);
+		dev_info(dev, "splash 1:1 map %pR: %d\n", &r, ret);
+	}
 
 	return mmu;
 }
