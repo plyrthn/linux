@@ -6,6 +6,7 @@
 #include <linux/clk-provider.h>
 #include <linux/platform_device.h>
 #include <linux/pm_clock.h>
+extern int msm_hold;
 #include <linux/pm_runtime.h>
 #include <dt-bindings/phy/phy.h>
 
@@ -686,6 +687,8 @@ static int dsi_phy_driver_probe(struct platform_device *pdev)
 	ret = devm_pm_runtime_enable(dev);
 	if (ret)
 		return ret;
+	if (msm_hold == 2)
+		pm_runtime_get_noresume(dev);
 
 	ret = devm_pm_clk_create(dev);
 	if (ret)

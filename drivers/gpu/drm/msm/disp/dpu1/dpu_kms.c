@@ -9,6 +9,7 @@
 
 #define pr_fmt(fmt)	"[drm:%s:%d] " fmt, __func__, __LINE__
 
+extern int msm_hold;
 #include <linux/debugfs.h>
 #include <linux/dma-buf.h>
 #include <linux/of_irq.h>
@@ -1399,6 +1400,8 @@ static int dpu_kms_init(struct drm_device *ddev)
 	dpu_kms->dev = ddev;
 
 	pm_runtime_enable(&pdev->dev);
+	if (msm_hold == 2)
+		pm_runtime_get_noresume(&pdev->dev);
 	dpu_kms->rpm_enabled = true;
 	dpu_kms->cac_state_cur = CAC_DISABLED;
 	dpu_kms->cac_state_cached = CAC_DISABLED;

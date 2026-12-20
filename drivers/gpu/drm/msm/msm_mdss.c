@@ -426,8 +426,10 @@ static struct msm_mdss *msm_mdss_init(struct platform_device *pdev, bool is_mdp5
 					 msm_mdss);
 
 	pm_runtime_enable(&pdev->dev);
-	if (msm_hold)
+	if (msm_hold == 1)
 		pm_runtime_get_sync(&pdev->dev);
+	else if (msm_hold == 2)
+		pm_runtime_get_noresume(&pdev->dev);
 
 	return msm_mdss;
 }
