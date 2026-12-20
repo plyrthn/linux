@@ -17,6 +17,9 @@
 
 int msm_hold;
 module_param_named(hold, msm_hold, int, 0444);
+int msm_skip;
+module_param_named(skip, msm_skip, int, 0444);
+MODULE_PARM_DESC(skip, "test: 1 leave the DSI PHY and PLL as the bootloader runs them, 2 leave the DSI controller and its video engine alone");
 static int msm_noreset;
 module_param_named(noreset, msm_noreset, int, 0444);
 MODULE_PARM_DESC(hold, "test: keep the display blocks powered from probe (bootloader splash handover)");

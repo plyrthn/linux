@@ -4,6 +4,7 @@
  */
 
 extern int msm_hold;
+extern int msm_skip;
 #include <linux/clk.h>
 #include <linux/delay.h>
 #include <linux/dma-mapping.h>
@@ -2669,6 +2670,11 @@ int msm_dsi_host_enable(struct mipi_dsi_host *host)
 	if (defer_vid && !msm_host->vid_go)
 		return 0;
 
+	if (msm_skip & 2) {
+		msm_host->enabled = true;
+		return 0;
+	}
+
 	if (late_vid && (msm_host->mode_flags & MIPI_DSI_MODE_VIDEO)) {
 		INIT_DELAYED_WORK(&msm_host->late_vid_work, late_vid_fn);
 		schedule_delayed_work(&msm_host->late_vid_work, msecs_to_jiffies(late_vid));
@@ -2781,9 +2787,12 @@ int msm_dsi_host_power_on(struct mipi_dsi_host *host,
 		goto fail_disable_clk;
 	}
 
-	dsi_timing_setup(msm_host, is_bonded_dsi);
-	dsi_sw_reset(msm_host);
-	dsi_ctrl_enable(msm_host, phy_shared_timings, phy);
+	/* skip bit 1: the bootloader's DSI controller setup and running video engine stay */
+	if (!(msm_skip & 2)) {
+		dsi_timing_setup(msm_host, is_bonded_dsi);
+		dsi_sw_reset(msm_host);
+		dsi_ctrl_enable(msm_host, phy_shared_timings, phy);
+	}
 
 	msm_host->power_on = true;
 	mutex_unlock(&msm_host->dev_mutex);

@@ -13,6 +13,8 @@
 #include "dsi.xml.h"
 #include "dsi_phy_7nm.xml.h"
 
+extern int msm_skip;
+
 /*
  * DSI PLL 7nm - clock diagram (eg: DSI0): TODO: updated CPHY diagram
  *
@@ -350,6 +352,11 @@ static int dsi_pll_7nm_vco_set_rate(struct clk_hw *hw, unsigned long rate,
 	struct dsi_pll_7nm *pll_7nm = to_pll_7nm(hw);
 	struct dsi_pll_config config;
 
+	if (msm_skip & 1) {
+		pll_7nm->vco_current_rate = rate;
+		return 0;
+	}
+
 	dsi_pll_enable_pll_bias(pll_7nm);
 	DBG("DSI PLL%d rate=%lu, parent's=%lu", pll_7nm->phy->id, rate,
 	    parent_rate);
@@ -503,6 +510,12 @@ static int dsi_pll_7nm_vco_prepare(struct clk_hw *hw)
 	struct dsi_pll_7nm *pll_7nm = to_pll_7nm(hw);
 	int rc;
 
+	/* skip bit 0: the bootloader's PLL keeps running */
+	if (msm_skip & 1) {
+		pll_7nm->phy->pll_on = true;
+		return 0;
+	}
+
 	dsi_pll_enable_pll_bias(pll_7nm);
 	if (pll_7nm->slave)
 		dsi_pll_enable_pll_bias(pll_7nm->slave);
@@ -555,6 +568,9 @@ static void dsi_pll_disable_sub(struct dsi_pll_7nm *pll)
 static void dsi_pll_7nm_vco_unprepare(struct clk_hw *hw)
 {
 	struct dsi_pll_7nm *pll_7nm = to_pll_7nm(hw);
+
+	if (msm_skip & 1)
+		return;
 
 	/*
 	 * To avoid any stray glitches while abruptly powering down the PLL
@@ -1012,6 +1028,10 @@ static int dsi_7nm_phy_enable(struct msm_dsi_phy *phy,
 		timing->shared_timings.clk_pre = 0x1f;
 		timing->shared_timings.clk_post = 0x0f;
 	}
+
+	/* skip bit 0: leave the bootloader's PHY and PLL as they run, only pick the usecase */
+	if (msm_skip & 1)
+		return dsi_7nm_set_usecase(phy);
 
 	if (dsi_phy_hw_v4_0_is_pll_on(phy))
 		pr_warn("PLL turned on before configuring PHY\n");
