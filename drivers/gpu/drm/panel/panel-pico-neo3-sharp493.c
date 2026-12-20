@@ -144,6 +144,9 @@ static int postread;
 module_param(postread, int, 0444);
 MODULE_PARM_DESC(postread, "test: after first light let the clock lane go back to LP and read the power mode");
 
+static int nodiag;
+module_param(nodiag, int, 0444);
+MODULE_PARM_DESC(nodiag, "test: keep mode sends no DCS reads at the first commit");
 static int keep;
 module_param(keep, int, 0444);
 MODULE_PARM_DESC(keep, "test: leave the panel as the bootloader left it, no reset and no commands");
@@ -324,10 +327,11 @@ static int neo3_prepare(struct drm_panel *panel)
 		int j;
 
 		/* the panel as the bootloader left it: what does it report? */
-		for (j = 0; j < ARRAY_SIZE(kregs); j++)
+		for (j = 0; !nodiag && j < ARRAY_SIZE(kregs); j++)
 			mipi_dsi_dcs_read(ctx->dsi[0], kregs[j], &val[j], 1);
-		dev_info(ctx->dev, "keep diag link 0: %*ph\n", (int)ARRAY_SIZE(val), val);
-		{
+		if (!nodiag)
+			dev_info(ctx->dev, "keep diag link 0: %*ph\n", (int)ARRAY_SIZE(val), val);
+		if (!nodiag) {
 			u8 b9[17] = { };
 			int n = mipi_dsi_dcs_read(ctx->dsi[0], 0xb9, b9, sizeof(b9));
 
