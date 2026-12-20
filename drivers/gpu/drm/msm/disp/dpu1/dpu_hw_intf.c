@@ -205,6 +205,8 @@ static void dpu_hw_intf_setup_timing_engine(struct dpu_hw_intf *intf,
 	if (p->compression_en && !dp_intf &&
 	    intf->mdss_ver->core_major_ver >= 7)
 		intf_cfg2 |= INTF_CFG2_DCE_DATA_COMPRESS;
+	else if (p->compression_en && !dp_intf)
+		intf_cfg2 |= BIT(8); /* DPU 6.x: what the bootloader sets for DSC video */
 
 	hsync_data_start_x = hsync_start_x;
 	hsync_data_end_x =  hsync_start_x + data_width - 1;
