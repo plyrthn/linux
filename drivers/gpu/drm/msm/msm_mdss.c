@@ -17,6 +17,8 @@
 
 int msm_hold;
 module_param_named(hold, msm_hold, int, 0444);
+static int msm_noreset;
+module_param_named(noreset, msm_noreset, int, 0444);
 MODULE_PARM_DESC(hold, "test: keep the display blocks powered from probe (bootloader splash handover)");
 #include <linux/reset.h>
 
@@ -373,9 +375,11 @@ static struct msm_mdss *msm_mdss_init(struct platform_device *pdev, bool is_mdp5
 	int ret;
 	int irq;
 
-	ret = msm_mdss_reset(&pdev->dev);
-	if (ret)
-		return ERR_PTR(ret);
+	if (!msm_noreset) {
+		ret = msm_mdss_reset(&pdev->dev);
+		if (ret)
+			return ERR_PTR(ret);
+	}
 
 	msm_mdss = devm_kzalloc(&pdev->dev, sizeof(*msm_mdss), GFP_KERNEL);
 	if (!msm_mdss)
