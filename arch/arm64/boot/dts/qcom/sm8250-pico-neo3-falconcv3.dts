@@ -572,6 +572,18 @@
 	firmware-name = "qcom/sm8250/pico/falconcv3/slpi.mdt";
 };
 
+&q6afedai {
+	dai@105 {
+		reg = <WSA_CODEC_DMA_RX_0>;
+	};
+};
+
+&q6asmdai {
+	dai@0 {
+		reg = <MSM_FRONTEND_DAI_MULTIMEDIA1>;
+	};
+};
+
 /* Speakers: four WSA881x on the wsa soundwire, shutdown lines 127 and 129 (two amplifiers each). */
 &sound {
 	compatible = "qcom,qrb5165-rb5-sndcard";
