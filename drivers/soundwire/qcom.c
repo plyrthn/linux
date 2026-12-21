@@ -1436,6 +1436,7 @@ static int qcom_swrm_register_dais(struct qcom_swrm_ctrl *ctrl)
 
 static int qcom_swrm_get_port_config(struct qcom_swrm_ctrl *ctrl)
 {
+	u32 rsvd = 0;
 	struct device_node *np = ctrl->dev->of_node;
 	struct qcom_swrm_port_config *pcfg;
 	int i, ret, val;
@@ -1473,6 +1474,9 @@ static int qcom_swrm_get_port_config(struct qcom_swrm_ctrl *ctrl)
 		return -ENOMEM;
 
 	set_bit(0, &ctrl->port_mask);
+	/* ports the stream allocator must skip, e.g. falconcv3 right amp lives on port 4 */
+	of_property_read_u32(ctrl->dev->of_node, "qcom,ports-reserved", &rsvd);
+	ctrl->port_mask |= rsvd;
 	/* Valid port numbers are from 1, so mask out port 0 explicitly */
 	for (i = 0; i < ctrl->nports; i++) {
 		pcfg = &ctrl->pconfig[i + 1];
