@@ -26,8 +26,10 @@
 
 #include <drm/display/drm_dsc.h>
 #include <drm/display/drm_dsc_helper.h>
+#include <drm/drm_device.h>
 #include <drm/drm_mipi_dsi.h>
 #include <drm/drm_modes.h>
+#include <drm/drm_mode_config.h>
 #include <drm/drm_panel.h>
 #include <drm/drm_probe_helper.h>
 
