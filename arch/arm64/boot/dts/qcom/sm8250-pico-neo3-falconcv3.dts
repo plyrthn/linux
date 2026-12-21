@@ -597,10 +597,6 @@
 		cpu {
 			sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA1>;
 		};
-
-		platform {
-			sound-dai = <&q6routing>;
-		};
 	};
 
 	dma-dai-link {
