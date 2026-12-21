@@ -15,6 +15,9 @@
 
 extern int msm_skip;
 
+#define PLLDBG(phy, tag) dev_info(&(phy)->pdev->dev, "[PLLDBG] %s ctrl0 %#x pll+04 %#x pll+08 %#x\n", tag, \
+		readl((phy)->base + REG_DSI_7nm_PHY_CMN_CTRL_0), readl((phy)->pll_base + 0x04), readl((phy)->pll_base + 0x08))
+
 /*
  * DSI PLL 7nm - clock diagram (eg: DSI0): TODO: updated CPHY diagram
  *
@@ -407,6 +410,9 @@ static void dsi_pll_disable_pll_bias(struct dsi_pll_7nm *pll)
 	unsigned long flags;
 	u32 data;
 
+	if (msm_skip & 1)
+		return;
+
 	spin_lock_irqsave(&pll->pll_enable_lock, flags);
 	--pll->pll_enable_cnt;
 	if (pll->pll_enable_cnt < 0) {
@@ -431,6 +437,9 @@ static void dsi_pll_enable_pll_bias(struct dsi_pll_7nm *pll)
 {
 	unsigned long flags;
 	u32 data;
+
+	if (msm_skip & 1)
+		return;
 
 	spin_lock_irqsave(&pll->pll_enable_lock, flags);
 	pll->pll_enable_cnt++;
@@ -1034,8 +1043,12 @@ static int dsi_7nm_phy_enable(struct msm_dsi_phy *phy,
 	}
 
 	/* skip bit 0: leave the bootloader's PHY and PLL as they run, only pick the usecase */
-	if (msm_skip & 1)
-		return dsi_7nm_set_usecase(phy);
+	if (msm_skip & 1) {
+		PLLDBG(phy, "phy_enable skip entry");
+		ret = dsi_7nm_set_usecase(phy);
+		PLLDBG(phy, "phy_enable skip exit");
+		return ret;
+	}
 
 	if (dsi_phy_hw_v4_0_is_pll_on(phy))
 		pr_warn("PLL turned on before configuring PHY\n");
@@ -1260,6 +1273,11 @@ static void dsi_7nm_phy_disable(struct msm_dsi_phy *phy)
 	u32 data;
 
 	DBG("");
+
+	if (msm_skip & 1) {
+		PLLDBG(phy, "phy_disable skipped");
+		return;
+	}
 
 	if (dsi_phy_hw_v4_0_is_pll_on(phy))
 		pr_warn("Turning OFF PHY while PLL is on\n");
