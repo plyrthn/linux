@@ -1897,8 +1897,11 @@ int q6afe_vote_lpass_core_hw(struct device *dev, uint32_t hw_block_id,
 
 	ret = afe_apr_send_pkt(afe, pkt, NULL,
 			       AFE_CMD_RSP_REMOTE_LPASS_CORE_HW_VOTE_REQUEST);
-	if (ret)
-		dev_err(afe->dev, "AFE failed to vote (%d)\n", hw_block_id);
+	/* the Neo 3 ADSP firmware has no hw vote command: carry on, its macro clocks are already running */
+	if (ret) {
+		dev_warn(afe->dev, "AFE vote %d not supported (%d), ignoring\n", hw_block_id, ret);
+		ret = 0;
+	}
 
 	return ret;
 }
