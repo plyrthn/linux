@@ -514,6 +514,8 @@ static int neo3_get_modes(struct drm_panel *panel, struct drm_connector *connect
 	mode->type = DRM_MODE_TYPE_DRIVER | DRM_MODE_TYPE_PREFERRED;
 	drm_mode_set_name(mode);
 	drm_mode_probed_add(connector, mode);
+	/* the lenses show the framebuffer turned a quarter turn clockwise: its left edge is up */
+	drm_connector_set_panel_orientation(connector, DRM_MODE_PANEL_ORIENTATION_LEFT_UP);
 	connector->display_info.width_mm = mode->width_mm;
 	connector->display_info.height_mm = mode->height_mm;
 	return 1;
