@@ -499,6 +499,12 @@ static int neo3_unprepare(struct drm_panel *panel)
 	return 0;
 }
 
+/* the lenses show the framebuffer turned a quarter turn clockwise: its left edge is up */
+static enum drm_panel_orientation neo3_get_orientation(struct drm_panel *panel)
+{
+	return DRM_MODE_PANEL_ORIENTATION_LEFT_UP;
+}
+
 static int neo3_get_modes(struct drm_panel *panel, struct drm_connector *connector)
 {
 	struct drm_display_mode *mode = drm_mode_duplicate(connector->dev, &panel_mode);
@@ -514,8 +520,6 @@ static int neo3_get_modes(struct drm_panel *panel, struct drm_connector *connect
 	mode->type = DRM_MODE_TYPE_DRIVER | DRM_MODE_TYPE_PREFERRED;
 	drm_mode_set_name(mode);
 	drm_mode_probed_add(connector, mode);
-	/* the lenses show the framebuffer turned a quarter turn clockwise: its left edge is up */
-	drm_connector_set_panel_orientation(connector, DRM_MODE_PANEL_ORIENTATION_LEFT_UP);
 	connector->display_info.width_mm = mode->width_mm;
 	connector->display_info.height_mm = mode->height_mm;
 	return 1;
@@ -527,6 +531,7 @@ static const struct drm_panel_funcs neo3_panel_funcs = {
 	.disable = neo3_disable,
 	.unprepare = neo3_unprepare,
 	.get_modes = neo3_get_modes,
+	.get_orientation = neo3_get_orientation,
 };
 
 static int neo3_dsc_init(struct neo3_panel *ctx)

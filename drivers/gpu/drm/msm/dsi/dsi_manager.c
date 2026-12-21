@@ -509,6 +509,9 @@ int msm_dsi_manager_connector_init(struct msm_dsi *msm_dsi,
 		return PTR_ERR(connector);
 	}
 
+	if (drm_bridge_is_panel(msm_dsi->next_bridge))
+		drm_panel_bridge_set_orientation(connector, msm_dsi->next_bridge);
+
 	return 0;
 }
 
