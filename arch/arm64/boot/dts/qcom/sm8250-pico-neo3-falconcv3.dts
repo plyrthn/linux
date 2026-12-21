@@ -624,6 +624,7 @@
 		codec {
 			sound-dai = <&left_spkr>, <&right_spkr>, <&swr0 0>, <&wsamacro 0>;
 		};
+	};
 
 	va-dai-link {
 		link-name = "VA Capture";
@@ -638,7 +639,6 @@
 		codec {
 			sound-dai = <&vamacro 0>;
 		};
-	};
 	};
 };
 
