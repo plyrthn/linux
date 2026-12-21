@@ -618,18 +618,18 @@
 &swr0 {
 	status = "okay";
 
-	left_spkr: speaker@0,3 {
-		compatible = "sdw10217211000";
-		reg = <0 3>;
+	left_spkr: speaker@0,1 {
+		compatible = "sdw10217201000";
+		reg = <0 1>;
 		powerdown-gpios = <&tlmm 127 GPIO_ACTIVE_LOW>;
 		#thermal-sensor-cells = <0>;
 		sound-name-prefix = "SpkrLeft";
 		#sound-dai-cells = <0>;
 	};
 
-	right_spkr: speaker@0,4 {
-		compatible = "sdw10217211000";
-		reg = <0 4>;
+	right_spkr: speaker@0,2 {
+		compatible = "sdw10217201000";
+		reg = <0 2>;
 		powerdown-gpios = <&tlmm 129 GPIO_ACTIVE_LOW>;
 		#thermal-sensor-cells = <0>;
 		sound-name-prefix = "SpkrRight";
