@@ -8,6 +8,7 @@
 #define pr_fmt(fmt)	"[drm:%s:%d] " fmt, __func__, __LINE__
 
 #include <linux/debugfs.h>
+#include <linux/module.h>
 #include <linux/dma-buf.h>
 
 #include <drm/drm_atomic.h>
@@ -868,6 +869,10 @@ static int dpu_plane_atomic_check_nosspp(struct drm_plane *plane,
 	return 0;
 }
 
+/* falconcv3: lenses are the top and bottom half of the native frame, show the centered slice in both */
+static bool dpu_mirror = true;
+module_param_named(mirror, dpu_mirror, bool, 0600);
+
 static int dpu_plane_split(struct drm_plane *plane,
 			   struct drm_plane_state *new_plane_state,
 			   const struct drm_crtc_state *crtc_state)
@@ -970,6 +975,26 @@ static int dpu_plane_split(struct drm_plane *plane,
 					DRM_RECT_ARG(&r_pipe_cfg->src_rect));
 		} else {
 			memset(r_pipe_cfg, 0, sizeof(struct dpu_sw_pipe_cfg));
+		}
+
+		if (dpu_mirror && stage_id == 0 &&
+		    new_plane_state->rotation == DRM_MODE_ROTATE_0 &&
+		    drm_rect_width(&new_plane_state->dst) == mode->hdisplay &&
+		    drm_rect_height(&new_plane_state->dst) == mode->vdisplay) {
+			int w = mode->hdisplay, h = mode->vdisplay / 2;
+			int ys = (new_plane_state->fb->height - h) / 2;
+
+			pipe_cfg->src_rect.x1 = 0;
+			pipe_cfg->src_rect.x2 = w;
+			pipe_cfg->src_rect.y1 = ys;
+			pipe_cfg->src_rect.y2 = ys + h;
+			pipe_cfg->dst_rect.x1 = 0;
+			pipe_cfg->dst_rect.x2 = w;
+			pipe_cfg->dst_rect.y1 = 0;
+			pipe_cfg->dst_rect.y2 = h;
+			*r_pipe_cfg = *pipe_cfg;
+			r_pipe_cfg->dst_rect.y1 = h;
+			r_pipe_cfg->dst_rect.y2 = 2 * h;
 		}
 
 		drm_rect_rotate_inv(&pipe_cfg->src_rect,
