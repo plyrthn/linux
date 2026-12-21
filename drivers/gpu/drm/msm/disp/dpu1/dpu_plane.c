@@ -8,7 +8,6 @@
 #define pr_fmt(fmt)	"[drm:%s:%d] " fmt, __func__, __LINE__
 
 #include <linux/debugfs.h>
-#include <linux/module.h>
 #include <linux/dma-buf.h>
 
 #include <drm/drm_atomic.h>
@@ -869,10 +868,6 @@ static int dpu_plane_atomic_check_nosspp(struct drm_plane *plane,
 	return 0;
 }
 
-/* falconcv3: show the same centered slice of a wide plane in both halves (one image per lens) */
-static bool dpu_mirror = true;
-module_param_named(mirror, dpu_mirror, bool, 0600);
-
 static int dpu_plane_split(struct drm_plane *plane,
 			   struct drm_plane_state *new_plane_state,
 			   const struct drm_crtc_state *crtc_state)
@@ -969,15 +964,6 @@ static int dpu_plane_split(struct drm_plane *plane,
 			pipe_cfg->dst_rect.x2 = (pipe_cfg->dst_rect.x1 + pipe_cfg->dst_rect.x2) >> 1;
 			r_pipe_cfg->src_rect.x1 = pipe_cfg->src_rect.x2;
 			r_pipe_cfg->dst_rect.x1 = pipe_cfg->dst_rect.x2;
-
-			if (dpu_mirror) {
-				int w = drm_rect_width(&pipe_cfg->src_rect);
-				int x = (new_plane_state->fb->width - w) / 2;
-
-				pipe_cfg->src_rect.x1 = x;
-				pipe_cfg->src_rect.x2 = x + w;
-				r_pipe_cfg->src_rect = pipe_cfg->src_rect;
-			}
 			DPU_DEBUG_PLANE(pdpu, "Split wide plane into:"
 					DRM_RECT_FMT " and " DRM_RECT_FMT "\n",
 					DRM_RECT_ARG(&pipe_cfg->src_rect),
