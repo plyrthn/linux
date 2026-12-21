@@ -425,6 +425,23 @@
 			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
 		};
 
+		/* head IMU (ICM-4x6xx on the sensor DSP) VDDIO and VDD, held on by the stock xr-stdalonevwr-misc driver */
+		vreg_l8c_1p8: ldo8 {
+			regulator-name = "vreg_l8c_1p8";
+			regulator-min-microvolt = <1800000>;
+			regulator-max-microvolt = <1800000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+			regulator-always-on;
+		};
+
+		vreg_l11c_3p0: ldo11 {
+			regulator-name = "vreg_l11c_3p0";
+			regulator-min-microvolt = <3008000>;
+			regulator-max-microvolt = <3008000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+			regulator-always-on;
+		};
+
 		vreg_s8c_1p3: smps8 {
 			regulator-name = "vreg_s8c_1p3";
 			regulator-min-microvolt = <1352000>;
@@ -672,4 +689,19 @@
 
 &lpass_tlmm {
 	status = "okay";
+};
+
+/* head IMU CLKIN: PM8150 gpio3 in its first special function, as the stock xr-stdalonevwr-misc driver sets it. Without the clock the IMU takes its config but sends no samples. */
+&pm8150_gpios {
+	pinctrl-names = "default";
+	pinctrl-0 = <&imu_clkin_enable>;
+
+	imu_clkin_enable: imu-clkin-enable-state {
+		pins = "gpio3";
+		function = "func1";
+		power-source = <0>;
+		output-low;
+		bias-disable;
+		input-disable;
+	};
 };
