@@ -645,6 +645,9 @@
 &swr0 {
 	status = "okay";
 
+	/* second amp lands on master port 2, whose stock sample interval (32) is for low-rate ports */
+	qcom,ports-sinterval-low =	/bits/ 8 <0x07 0x07 0x3f 0x07 0x1f 0x3f 0x0f 0x0f>;
+
 	left_spkr: speaker@0,1 {
 		compatible = "sdw10217201000";
 		reg = <0 1>;
