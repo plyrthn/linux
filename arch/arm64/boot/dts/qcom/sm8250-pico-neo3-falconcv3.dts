@@ -645,12 +645,10 @@
 &swr0 {
 	status = "okay";
 
-	/* stock maps the right amp to master port 4 (ports 2 and 3 are left comp and boost) */
-	qcom,ports-reserved = <0xc>;
-
 	left_spkr: speaker@0,1 {
 		compatible = "sdw10217201000";
 		reg = <0 1>;
+		qcom,port-mapping = <1 2 3 7>;
 		powerdown-gpios = <&tlmm 127 GPIO_ACTIVE_LOW>;
 		#thermal-sensor-cells = <0>;
 		sound-name-prefix = "SpkrLeft";
@@ -660,6 +658,7 @@
 	right_spkr: speaker@0,2 {
 		compatible = "sdw10217201000";
 		reg = <0 2>;
+		qcom,port-mapping = <4 5 6 8>;
 		powerdown-gpios = <&tlmm 129 GPIO_ACTIVE_LOW>;
 		#thermal-sensor-cells = <0>;
 		sound-name-prefix = "SpkrRight";

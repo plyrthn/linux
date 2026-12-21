@@ -1273,6 +1273,10 @@ static int qcom_swrm_stream_alloc_ports(struct qcom_swrm_ctrl *ctrl,
 
 		list_for_each_entry(s_rt, &m_rt->slave_rt_list, m_rt_node) {
 			slave = s_rt->slave;
+			/* codecs without their own map (wsa881x) take it from dt */
+			if (!slave->m_port_map[1])
+				of_property_read_u32_array(slave->dev.of_node, "qcom,port-mapping",
+							   &slave->m_port_map[1], 4);
 			list_for_each_entry(p_rt, &s_rt->port_list, port_node) {
 				m_port = slave->m_port_map[p_rt->num];
 				/* Port numbers start from 1 - 14*/
@@ -1436,7 +1440,6 @@ static int qcom_swrm_register_dais(struct qcom_swrm_ctrl *ctrl)
 
 static int qcom_swrm_get_port_config(struct qcom_swrm_ctrl *ctrl)
 {
-	u32 rsvd = 0;
 	struct device_node *np = ctrl->dev->of_node;
 	struct qcom_swrm_port_config *pcfg;
 	int i, ret, val;
@@ -1474,9 +1477,6 @@ static int qcom_swrm_get_port_config(struct qcom_swrm_ctrl *ctrl)
 		return -ENOMEM;
 
 	set_bit(0, &ctrl->port_mask);
-	/* ports the stream allocator must skip, e.g. falconcv3 right amp lives on port 4 */
-	of_property_read_u32(ctrl->dev->of_node, "qcom,ports-reserved", &rsvd);
-	ctrl->port_mask |= rsvd;
 	/* Valid port numbers are from 1, so mask out port 0 explicitly */
 	for (i = 0; i < ctrl->nports; i++) {
 		pcfg = &ctrl->pconfig[i + 1];
