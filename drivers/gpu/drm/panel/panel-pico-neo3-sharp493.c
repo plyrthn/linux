@@ -520,6 +520,11 @@ static int neo3_get_modes(struct drm_panel *panel, struct drm_connector *connect
 	mode->type = DRM_MODE_TYPE_DRIVER | DRM_MODE_TYPE_PREFERRED;
 	drm_mode_set_name(mode);
 	drm_mode_probed_add(connector, mode);
+	/* an HMD panel: SteamVR's compositor only takes direct-mode displays flagged non-desktop */
+	connector->display_info.non_desktop = true;
+	drm_object_property_set_value(&connector->base,
+				      connector->dev->mode_config.non_desktop_property,
+				      connector->display_info.non_desktop);
 	connector->display_info.width_mm = mode->width_mm;
 	connector->display_info.height_mm = mode->height_mm;
 	return 1;
