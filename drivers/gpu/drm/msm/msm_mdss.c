@@ -15,12 +15,12 @@
 #include <linux/platform_device.h>
 #include <linux/pm_runtime.h>
 
-int msm_hold;
+int msm_hold = 2;
 module_param_named(hold, msm_hold, int, 0444);
-int msm_skip;
+int msm_skip = 131;
 module_param_named(skip, msm_skip, int, 0444);
 MODULE_PARM_DESC(skip, "test: 1 leave the DSI PHY and PLL as the bootloader runs them, 2 leave the DSI controller and its video engine alone, 4 skip the DPU phys encoder enable, 8 skip the DPU resource control, 16 skip the DPU enable helper, 32 64 128 skip split config, cdm setup, timing engine setup in the video phys enable");
-static int msm_noreset;
+static int msm_noreset = 1;
 module_param_named(noreset, msm_noreset, int, 0444);
 MODULE_PARM_DESC(hold, "test: keep the display blocks powered from probe (bootloader splash handover)");
 #include <linux/reset.h>

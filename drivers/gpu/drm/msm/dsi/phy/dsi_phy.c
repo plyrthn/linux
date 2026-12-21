@@ -751,9 +751,6 @@ static void abl_dump(struct msm_dsi_phy *phy, const char *tag, void __iomem *bas
 			 readl(base + i), readl(base + i + 4), readl(base + i + 8), readl(base + i + 12));
 }
 
-#define PLLDBG2(phy, tag) dev_info(&(phy)->pdev->dev, "[PLLDBG] %s pll+04 %#x pll+08 %#x\n", tag, \
-		readl((phy)->pll_base + 0x04), readl((phy)->pll_base + 0x08))
-
 int msm_dsi_phy_enable(struct msm_dsi_phy *phy,
 			struct msm_dsi_phy_clk_request *clk_req,
 			struct msm_dsi_phy_shared_timings *shared_timings)
@@ -773,7 +770,6 @@ int msm_dsi_phy_enable(struct msm_dsi_phy *phy,
 		goto res_en_fail;
 	}
 
-	PLLDBG2(phy, "after pm_runtime_resume");
 	ret = regulator_bulk_enable(phy->cfg->num_regulators, phy->supplies);
 	if (ret) {
 		DRM_DEV_ERROR(dev, "%s: regulator enable failed, %d\n",
@@ -787,14 +783,12 @@ int msm_dsi_phy_enable(struct msm_dsi_phy *phy,
 		abl_dump(phy, "lane", phy->lane_base, phy->lane_size);
 	}
 
-	PLLDBG2(phy, "after regulators");
 	ret = phy->cfg->ops.enable(phy, clk_req);
 	if (ret) {
 		DRM_DEV_ERROR(dev, "%s: phy enable failed, %d\n", __func__, ret);
 		goto phy_en_fail;
 	}
 
-	PLLDBG2(phy, "after ops.enable");
 	memcpy(shared_timings, &phy->timing.shared_timings,
 	       sizeof(*shared_timings));
 

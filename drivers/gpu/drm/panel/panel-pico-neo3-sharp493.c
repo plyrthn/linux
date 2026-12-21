@@ -66,7 +66,7 @@ static int first_light = 1;
 module_param(first_light, int, 0444);
 MODULE_PARM_DESC(first_light, "resend the on commands over running video at enable");
 
-static int cmd_links = 1;
+static int cmd_links = 2;
 module_param(cmd_links, int, 0444);
 MODULE_PARM_DESC(cmd_links, "DSI links that get the on commands (stock: the master only)");
 
@@ -74,7 +74,7 @@ static int nodsc;
 module_param(nodsc, int, 0444);
 MODULE_PARM_DESC(nodsc, "test: 1 no DSC at 60 Hz, 2 DSC at 60 Hz, 3 no DSC at 40 Hz, 4 DSC at 180 Hz");
 
-static int bl_level = 7;
+static int bl_level = 5;
 module_param(bl_level, int, 0444);
 MODULE_PARM_DESC(bl_level, "backlight level 1..7 on the three level lines (stock levels)");
 
@@ -120,7 +120,7 @@ static int nob9;
 module_param(nob9, int, 0444);
 MODULE_PARM_DESC(nob9, "test: do not send the B9 strobe command");
 
-static int noleds;
+static int noleds = 1;
 module_param(noleds, int, 0444);
 MODULE_PARM_DESC(noleds, "test: keep mode leaves the whole backlight chain as the bootloader set it");
 
@@ -147,10 +147,10 @@ MODULE_PARM_DESC(postread, "test: after first light let the clock lane go back t
 static int keepcmd;
 module_param(keepcmd, int, 0444);
 MODULE_PARM_DESC(keepcmd, "test: keep mode sends the on commands again this many ms after the video restarted");
-static int nodiag;
+static int nodiag = 1;
 module_param(nodiag, int, 0444);
 MODULE_PARM_DESC(nodiag, "test: keep mode sends no DCS reads at the first commit");
-static int keep;
+static int keep = 1;
 module_param(keep, int, 0444);
 MODULE_PARM_DESC(keep, "test: leave the panel as the bootloader left it, no reset and no commands");
 
