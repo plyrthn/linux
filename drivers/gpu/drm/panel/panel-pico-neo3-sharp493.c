@@ -541,12 +541,6 @@ static int neo3_get_modes(struct drm_panel *panel, struct drm_connector *connect
 				      connector->display_info.non_desktop);
 	connector->display_info.width_mm = panel_mode.width_mm;
 	connector->display_info.height_mm = panel_mode.height_mm;
-	{
-		u64 v = 99;
-
-		drm_object_property_get_value(&connector->base, connector->dev->mode_config.non_desktop_property, &v);
-		dev_info(panel->dev, "get_modes: non_desktop property %llu info %d\n", v, connector->display_info.non_desktop);
-	}
 	return ARRAY_SIZE(rates);
 }
 

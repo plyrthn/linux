@@ -5,25 +5,27 @@
  * sensor5 CSIPHY4 MCLK5; reset (enable) lines on gpio 61, 62, 131 and 130.
  */
 
-&apps_rsc {
-	regulators-2 {
-		compatible = "qcom,pm8009-rpmh-regulators";
-		qcom,pmic-id = "f";
+/*
+ * pm8009 (stock cam_vana l5, cam_vio l7) has no resources in this unit's cmd-db, so the rails are
+ * stand-ins until the real supply is found; cam_vio is also tried on gpio 42.
+ */
+/ {
+	vreg_cam_vana: regulator-cam-vana {
+		compatible = "regulator-fixed";
+		regulator-name = "cam_vana";
+		regulator-min-microvolt = <2800000>;
+		regulator-max-microvolt = <2800000>;
+		regulator-always-on;
+	};
 
-		/* stock cam_vana (pm8009 l5, 2.8 to 3.0 V) and cam_vio (pm8009 l7, 1.8 V) */
-		vreg_l5f_cam_vana: ldo5 {
-			regulator-name = "vreg_l5f_cam_vana";
-			regulator-min-microvolt = <2800000>;
-			regulator-max-microvolt = <2800000>;
-			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
-		};
-
-		vreg_l7f_cam_vio: ldo7 {
-			regulator-name = "vreg_l7f_cam_vio";
-			regulator-min-microvolt = <1800000>;
-			regulator-max-microvolt = <1800000>;
-			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
-		};
+	vreg_cam_vio: regulator-cam-vio {
+		compatible = "regulator-fixed";
+		regulator-name = "cam_vio";
+		regulator-min-microvolt = <1800000>;
+		regulator-max-microvolt = <1800000>;
+		gpio = <&tlmm 42 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		regulator-always-on;
 	};
 };
 
@@ -59,8 +61,8 @@
 		clock-names = "xclk";
 		clock-frequency = <24000000>;
 		enable-gpios = <&tlmm 61 GPIO_ACTIVE_HIGH>;
-		vdda-supply = <&vreg_l5f_cam_vana>;
-		vddio-supply = <&vreg_l7f_cam_vio>;
+		vdda-supply = <&vreg_cam_vana>;
+		vdddo-supply = <&vreg_cam_vio>;
 		pinctrl-names = "default";
 		pinctrl-0 = <&cam_trk_mclk_default>, <&cam_trk_rst_default>;
 
@@ -80,8 +82,8 @@
 		clock-names = "xclk";
 		clock-frequency = <24000000>;
 		enable-gpios = <&tlmm 62 GPIO_ACTIVE_HIGH>;
-		vdda-supply = <&vreg_l5f_cam_vana>;
-		vddio-supply = <&vreg_l7f_cam_vio>;
+		vdda-supply = <&vreg_cam_vana>;
+		vdddo-supply = <&vreg_cam_vio>;
 
 		port {
 			ov7251_trk3_ep: endpoint {
@@ -99,8 +101,8 @@
 		clock-names = "xclk";
 		clock-frequency = <24000000>;
 		enable-gpios = <&tlmm 131 GPIO_ACTIVE_HIGH>;
-		vdda-supply = <&vreg_l5f_cam_vana>;
-		vddio-supply = <&vreg_l7f_cam_vio>;
+		vdda-supply = <&vreg_cam_vana>;
+		vdddo-supply = <&vreg_cam_vio>;
 
 		port {
 			ov7251_trk4_ep: endpoint {
@@ -118,8 +120,8 @@
 		clock-names = "xclk";
 		clock-frequency = <24000000>;
 		enable-gpios = <&tlmm 130 GPIO_ACTIVE_HIGH>;
-		vdda-supply = <&vreg_l5f_cam_vana>;
-		vddio-supply = <&vreg_l7f_cam_vio>;
+		vdda-supply = <&vreg_cam_vana>;
+		vdddo-supply = <&vreg_cam_vio>;
 
 		port {
 			ov7251_trk5_ep: endpoint {
