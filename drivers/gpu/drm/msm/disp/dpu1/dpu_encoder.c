@@ -1516,6 +1516,14 @@ static void dpu_encoder_virt_atomic_enable(struct drm_encoder *drm_enc,
 
 out:
 	mutex_unlock(&dpu_enc->enc_lock);
+
+	/* a full mode set leaves the 120 Hz vertical timing running; a slower mode needs the rate switch applied */
+	if (!ret && cur_mode && drm_mode_vrefresh(cur_mode) < 110) {
+		struct drm_display_mode *cm = dpu_encoder_find_connector_mode(cur_mode);
+
+		if (cm)
+			dpu_encoder_schedule_timing_update(cm);
+	}
 }
 
 static void dpu_encoder_virt_atomic_disable(struct drm_encoder *drm_enc,
