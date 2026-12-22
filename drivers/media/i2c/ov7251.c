@@ -934,13 +934,6 @@ static int ov7251_set_power_on(struct device *dev)
 					ov7251_global_init_setting,
 					ARRAY_SIZE(ov7251_global_init_setting));
 	if (ret < 0) {
-		{
-			int a;
-
-			for (a = 0x08; a < 0x78; a++)
-				if (!i2c_smbus_xfer(client->adapter, a, 0, I2C_SMBUS_READ, 0, I2C_SMBUS_QUICK, NULL))
-					dev_info(ov7251->dev, "scan: ack at 0x%02x\n", a);
-		}
 		dev_err(ov7251->dev, "error during global init\n");
 		gpiod_set_value_cansleep(ov7251->enable_gpio, 0);
 		clk_disable_unprepare(ov7251->xclk);

@@ -119,6 +119,9 @@ static int noavdd;
 module_param(noavdd, int, 0444);
 MODULE_PARM_DESC(noavdd, "test: leave the 5.5 V analog supply off (the stock sharp panel does not list it)");
 
+static int rate72;
+module_param(rate72, int, 0644);
+MODULE_PARM_DESC(rate72, "also offer 72 Hz (panel timing and backlight pulse sent as the stock 72 Hz commands)");
 static int nob9;
 module_param(nob9, int, 0444);
 MODULE_PARM_DESC(nob9, "test: do not send the B9 strobe command");
@@ -171,6 +174,9 @@ struct neo3_panel {
 	struct regulator *chahei;
 	const u8 *on_cmds, *off_cmds;
 	int on_len, off_len;
+	u8 *on72;
+	bool is72;
+	struct drm_connector *conn;
 };
 
 static struct neo3_panel *to_neo3_panel(struct drm_panel *panel)
@@ -229,14 +235,28 @@ static void neo3_pwm(struct neo3_panel *ctx, int duty_ppm)
 	pwm_apply_might_sleep(ctx->pwm, &state);
 }
 
+/* The stock 72 Hz panel setup differs from the 120 Hz one in the B9 pulse widths and the C0 timing command. */
+static const u8 b9_72[] = { 0xb9, 0x15, 0xd6, 0x01, 0xeb, 0, 0, 0, 0, 0x05, 0x51, 0x01, 0xeb, 0, 0, 0, 0 };
+static const u8 c0_72[] = { 0xc0, 0x46, 0x86, 0x1a, 0x00, 0x0e, 0x50, 0x00, 0x08 };
+
+static bool neo3_mode_is72(struct neo3_panel *ctx)
+{
+	struct drm_connector *conn = ctx->conn;
+
+	if (!rate72 || !conn || !conn->state || !conn->state->crtc || !conn->state->crtc->state)
+		return false;
+	return drm_mode_vrefresh(&conn->state->crtc->state->adjusted_mode) < 110;
+}
+
 /* The stock backlight pulse command (B9) for 120 Hz: the panel's own strobe widths, full level. */
 static void neo3_b9(struct neo3_panel *ctx)
 {
-	static const u8 payload[] = { 0xb9, 0x0c, 0xf4, 0x01, 0x26, 0, 0, 0, 0, 0x05, 0xb4, 0x01, 0x26, 0, 0, 0, 0 };
+	static const u8 payload120[] = { 0xb9, 0x0c, 0xf4, 0x01, 0x26, 0, 0, 0, 0, 0x05, 0xb4, 0x01, 0x26, 0, 0, 0, 0 };
+	const u8 *payload = ctx->is72 ? b9_72 : payload120;
 	struct mipi_dsi_msg msg = {
 		.type = MIPI_DSI_DCS_LONG_WRITE,
 		.flags = MIPI_DSI_MSG_USE_LPM,
-		.tx_len = sizeof(payload),
+		.tx_len = sizeof(payload120),
 		.tx_buf = payload,
 	};
 	int i;
@@ -357,7 +377,8 @@ static int neo3_prepare(struct drm_panel *panel)
 	gpiod_set_value_cansleep(ctx->reset, 0);
 	msleep(20);
 
-	ret = neo3_send(ctx, ctx->on_cmds, ctx->on_len, true);
+	ctx->is72 = neo3_mode_is72(ctx);
+	ret = neo3_send(ctx, ctx->is72 && ctx->on72 ? ctx->on72 : ctx->on_cmds, ctx->on_len, true);
 	for (i = 0; !ret && i < 2; i++) {
 		u8 mode = 0;
 		int err = mipi_dsi_dcs_get_power_mode(ctx->dsi[i], &mode);
@@ -510,11 +531,15 @@ static enum drm_panel_orientation neo3_get_orientation(struct drm_panel *panel)
 
 static int neo3_get_modes(struct drm_panel *panel, struct drm_connector *connector)
 {
+	struct neo3_panel *ctx = to_neo3_panel(panel);
 	/* slower rates stretch the front porch only, as the stock timings do */
-	static const int rates[] = { 120 };
+	static const int rates[] = { 120, 72 };
+	int n = rate72 ? ARRAY_SIZE(rates) : 1;
 	int i;
 
-	for (i = 0; i < ARRAY_SIZE(rates); i++) {
+	ctx->conn = connector;
+
+	for (i = 0; i < n; i++) {
 		struct drm_display_mode *mode = drm_mode_duplicate(connector->dev, &panel_mode);
 		int vtotal;
 
@@ -541,7 +566,7 @@ static int neo3_get_modes(struct drm_panel *panel, struct drm_connector *connect
 				      connector->display_info.non_desktop);
 	connector->display_info.width_mm = panel_mode.width_mm;
 	connector->display_info.height_mm = panel_mode.height_mm;
-	return ARRAY_SIZE(rates);
+	return n;
 }
 
 static const struct drm_panel_funcs neo3_panel_funcs = {
@@ -787,6 +812,24 @@ static int neo3_probe(struct mipi_dsi_device *dsi)
 	ctx->off_cmds = of_get_property(dev->of_node, "pico,off-command", &ctx->off_len);
 	if (!ctx->on_cmds || !ctx->off_cmds)
 		return dev_err_probe(dev, -EINVAL, "missing the panel's command sequences\n");
+
+	ctx->on72 = devm_kmemdup(dev, ctx->on_cmds, ctx->on_len, GFP_KERNEL);
+	if (ctx->on72) {
+		int pos = 0;
+
+		while (pos + 7 <= ctx->on_len) {
+			u16 size = get_unaligned_be16(&ctx->on72[pos + 5]);
+			u8 *pl = &ctx->on72[pos + 7];
+
+			if (pos + 7 + size > ctx->on_len)
+				break;
+			if (size == sizeof(b9_72) && pl[0] == 0xb9)
+				memcpy(pl, b9_72, size);
+			else if (size == sizeof(c0_72) && pl[0] == 0xc0)
+				memcpy(pl, c0_72, size);
+			pos += 7 + size;
+		}
+	}
 
 	for (i = 0; i < ARRAY_SIZE(supply_names); i++)
 		ctx->supplies[i].supply = supply_names[i];
