@@ -25,6 +25,7 @@
 #include <video/mipi_display.h>
 #include <linux/unaligned.h>
 
+#include <drm/drm_crtc.h>
 #include <drm/display/drm_dsc.h>
 #include <drm/display/drm_dsc_helper.h>
 #include <drm/drm_device.h>
