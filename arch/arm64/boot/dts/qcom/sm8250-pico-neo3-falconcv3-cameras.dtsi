@@ -1,72 +1,196 @@
 // SPDX-License-Identifier: BSD-3-Clause
 /*
- * The four OV7251 tracking cameras (6DoF), all on CCI0 master 1 at 0x71 to 0x74 (stock 0xe2 to 0xe8).
- * Slots as in the stock tree: sensor2 on CSIPHY5 with MCLK3, sensor3 CSIPHY3 MCLK2, sensor4 CSIPHY2 MCLK4,
- * sensor5 CSIPHY4 MCLK5; reset (enable) lines on gpio 61, 62, 131 and 130.
+ * The four OV7251 tracking cameras (6DoF). Their I2C addresses (stock 0xe2 to 0xe8) never ack from
+ * the SoC (nothing answers on CCI0/CCI1 with any power sequence), so, as on the PICO 4, they are
+ * modelled as sensors without a control port: the SoC switches standby (gpio 42) and the sensor's
+ * reset, runs its MCLK and receives frames over CSI. Slots as in the stock tree: sensor2 CSIPHY5
+ * MCLK3, sensor3 CSIPHY3 MCLK2, sensor4 CSIPHY2 MCLK4, sensor5 CSIPHY4 MCLK5; reset lines on gpio
+ * 61, 62, 131 and 130, plus the shared gpio 115 of the stock default table (held high).
  */
+#include <dt-bindings/clock/qcom,camcc-sm8250.h>
 
-/*
- * pm8009 (stock cam_vana l5, cam_vio l7) has no resources in this unit's cmd-db, so the rails are
- * stand-ins until the real supply is found; cam_vio is also tried on gpio 42.
- */
 / {
-	vreg_cam_vana: regulator-cam-vana {
+	cam_standby: cam-standby-regulator {
 		compatible = "regulator-fixed";
-		regulator-name = "cam_vana";
-		regulator-min-microvolt = <2800000>;
-		regulator-max-microvolt = <2800000>;
-		regulator-always-on;
-	};
-
-	vreg_cam_vio: regulator-cam-vio {
-		compatible = "regulator-fixed";
-		regulator-name = "cam_vio";
-		regulator-min-microvolt = <1800000>;
-		regulator-max-microvolt = <1800000>;
+		regulator-name = "cam_standby";
 		gpio = <&tlmm 42 GPIO_ACTIVE_HIGH>;
 		enable-active-high;
-		regulator-always-on;
+		startup-delay-us = <18000>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&cam_standby_default>;
+	};
+
+	cam_reset2: cam-reset2-regulator {
+		compatible = "regulator-fixed";
+		regulator-name = "cam_reset2";
+		gpio = <&tlmm 61 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		startup-delay-us = <18000>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&cam_reset2_default>;
+	};
+
+	cam_reset3: cam-reset3-regulator {
+		compatible = "regulator-fixed";
+		regulator-name = "cam_reset3";
+		gpio = <&tlmm 62 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		startup-delay-us = <18000>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&cam_reset3_default>;
+	};
+
+	cam_reset4: cam-reset4-regulator {
+		compatible = "regulator-fixed";
+		regulator-name = "cam_reset4";
+		gpio = <&tlmm 131 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		startup-delay-us = <18000>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&cam_reset4_default>;
+	};
+
+	cam_reset5: cam-reset5-regulator {
+		compatible = "regulator-fixed";
+		regulator-name = "cam_reset5";
+		gpio = <&tlmm 130 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		startup-delay-us = <18000>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&cam_reset5_default>;
 	};
 };
 
 &tlmm {
-	cam_trk_mclk_default: cam-trk-mclk-default-state {
-		pins = "gpio96", "gpio97", "gpio98", "gpio99";
+	cam_standby_default: cam-standby-default-state {
+		pins = "gpio42";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-disable;
+	};
+
+	cam_reset2_default: cam-reset2-default-state {
+		pins = "gpio61";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-disable;
+	};
+
+	cam_reset3_default: cam-reset3-default-state {
+		pins = "gpio62";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-disable;
+	};
+
+	cam_reset4_default: cam-reset4-default-state {
+		pins = "gpio131";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-disable;
+	};
+
+	cam_reset5_default: cam-reset5-default-state {
+		pins = "gpio130";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-disable;
+	};
+
+	cam_mclk3_default: cam-mclk3-default-state {
+		pins = "gpio97";
 		function = "cam_mclk";
 		drive-strength = <16>;
 		bias-disable;
 	};
 
-	cam_trk_rst_default: cam-trk-rst-default-state {
-		pins = "gpio61", "gpio62", "gpio130", "gpio131";
-		function = "gpio";
-		drive-strength = <2>;
+	cam_mclk2_default: cam-mclk2-default-state {
+		pins = "gpio96";
+		function = "cam_mclk";
+		drive-strength = <16>;
 		bias-disable;
-		output-low;
+	};
+
+	cam_mclk4_default: cam-mclk4-default-state {
+		pins = "gpio98";
+		function = "cam_mclk";
+		drive-strength = <16>;
+		bias-disable;
+	};
+
+	cam_mclk5_default: cam-mclk5-default-state {
+		pins = "gpio99";
+		function = "cam_mclk";
+		drive-strength = <16>;
+		bias-disable;
+	};
+
+	/* the stock default (non r3) sensor table shares gpio 115 as the reset line for all four */
+	cam-trk-reset-hog {
+		gpio-hog;
+		gpios = <115 GPIO_ACTIVE_HIGH>;
+		output-high;
+		line-name = "trk-reset";
 	};
 };
 
-&cci0 {
-	status = "okay";
-};
+/ {
+	camera-2 {
+		compatible = "pico,falconcv3-ov7251";
+		pico,camera-slot = <2>;
+		clocks = <&camcc CAM_CC_MCLK3_CLK>;
+		clock-names = "xclk";
+		power-domains = <&camcc TITAN_TOP_GDSC>;
+		assigned-clocks = <&camcc CAM_CC_MCLK3_CLK>;
+		assigned-clock-rates = <24000000>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&cam_mclk3_default>;
+		standby-supply = <&cam_standby>;
+		reset-supply = <&cam_reset2>;
 
-&cci0_i2c1 {
-	clock-frequency = <400000>;
-	status = "okay";
+		port {
+			ov7251_trk2_ep: endpoint {
+				data-lanes = <1>;
+				link-frequencies = /bits/ 64 <240000000>;
+				remote-endpoint = <&camss_trk2_ep>;
+			};
+		};
+	};
 
+	camera-3 {
+		compatible = "pico,falconcv3-ov7251";
+		pico,camera-slot = <3>;
+		clocks = <&camcc CAM_CC_MCLK2_CLK>;
+		clock-names = "xclk";
+		power-domains = <&camcc TITAN_TOP_GDSC>;
+		assigned-clocks = <&camcc CAM_CC_MCLK2_CLK>;
+		assigned-clock-rates = <24000000>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&cam_mclk2_default>;
+		standby-supply = <&cam_standby>;
+		reset-supply = <&cam_reset3>;
 
+		port {
+			ov7251_trk3_ep: endpoint {
+				data-lanes = <1>;
+				link-frequencies = /bits/ 64 <240000000>;
+				remote-endpoint = <&camss_trk3_ep>;
+			};
+		};
+	};
 
-	camera@73 {
-		compatible = "ovti,ov7251";
-		reg = <0x73>;
+	camera-4 {
+		compatible = "pico,falconcv3-ov7251";
+		pico,camera-slot = <4>;
 		clocks = <&camcc CAM_CC_MCLK4_CLK>;
 		clock-names = "xclk";
-		clock-frequency = <24000000>;
-		enable-gpios = <&tlmm 131 GPIO_ACTIVE_HIGH>;
-		vdda-supply = <&vreg_cam_vana>;
-		vdddo-supply = <&vreg_cam_vio>;
+		power-domains = <&camcc TITAN_TOP_GDSC>;
+		assigned-clocks = <&camcc CAM_CC_MCLK4_CLK>;
+		assigned-clock-rates = <24000000>;
 		pinctrl-names = "default";
-		pinctrl-0 = <&cam_trk_mclk_default>, <&cam_trk_rst_default>;
+		pinctrl-0 = <&cam_mclk4_default>;
+		standby-supply = <&cam_standby>;
+		reset-supply = <&cam_reset4>;
 
 		port {
 			ov7251_trk4_ep: endpoint {
@@ -77,17 +201,18 @@
 		};
 	};
 
-	camera@74 {
-		compatible = "ovti,ov7251";
-		reg = <0x74>;
+	camera-5 {
+		compatible = "pico,falconcv3-ov7251";
+		pico,camera-slot = <5>;
 		clocks = <&camcc CAM_CC_MCLK5_CLK>;
 		clock-names = "xclk";
-		clock-frequency = <24000000>;
-		enable-gpios = <&tlmm 130 GPIO_ACTIVE_HIGH>;
-		vdda-supply = <&vreg_cam_vana>;
-		vdddo-supply = <&vreg_cam_vio>;
+		power-domains = <&camcc TITAN_TOP_GDSC>;
+		assigned-clocks = <&camcc CAM_CC_MCLK5_CLK>;
+		assigned-clock-rates = <24000000>;
 		pinctrl-names = "default";
-		pinctrl-0 = <&cam_trk_mclk_default>, <&cam_trk_rst_default>;
+		pinctrl-0 = <&cam_mclk5_default>;
+		standby-supply = <&cam_standby>;
+		reset-supply = <&cam_reset5>;
 
 		port {
 			ov7251_trk5_ep: endpoint {
@@ -102,6 +227,9 @@
 &camss {
 	vdda-phy-supply = <&vreg_l5a_0p88>;
 	vdda-pll-supply = <&vreg_l9a_1p2>;
+	/* the camera NoC stays at 19.2 MHz unless set; frame traffic needs more */
+	assigned-clocks = <&camcc CAM_CC_CAMNOC_AXI_CLK_SRC>;
+	assigned-clock-rates = <300000000>;
 	status = "okay";
 
 	ports {
@@ -136,65 +264,5 @@
 				remote-endpoint = <&ov7251_trk5_ep>;
 			};
 		};
-	};
-};
-
-&cci1 {
-	status = "okay";
-};
-
-&cci1_i2c1 {
-	clock-frequency = <400000>;
-
-	camera@71 {
-		compatible = "ovti,ov7251";
-		reg = <0x71>;
-		clocks = <&camcc CAM_CC_MCLK3_CLK>;
-		clock-names = "xclk";
-		clock-frequency = <24000000>;
-		enable-gpios = <&tlmm 61 GPIO_ACTIVE_HIGH>;
-		vdda-supply = <&vreg_cam_vana>;
-		vdddo-supply = <&vreg_cam_vio>;
-		pinctrl-names = "default";
-		pinctrl-0 = <&cam_trk_mclk_default>, <&cam_trk_rst_default>;
-
-		port {
-			ov7251_trk2_ep: endpoint {
-				data-lanes = <1>;
-				link-frequencies = /bits/ 64 <240000000>;
-				remote-endpoint = <&camss_trk2_ep>;
-			};
-		};
-	};
-
-	camera@72 {
-		compatible = "ovti,ov7251";
-		reg = <0x72>;
-		clocks = <&camcc CAM_CC_MCLK2_CLK>;
-		clock-names = "xclk";
-		clock-frequency = <24000000>;
-		enable-gpios = <&tlmm 62 GPIO_ACTIVE_HIGH>;
-		vdda-supply = <&vreg_cam_vana>;
-		vdddo-supply = <&vreg_cam_vio>;
-		pinctrl-names = "default";
-		pinctrl-0 = <&cam_trk_mclk_default>, <&cam_trk_rst_default>;
-
-		port {
-			ov7251_trk3_ep: endpoint {
-				data-lanes = <1>;
-				link-frequencies = /bits/ 64 <240000000>;
-				remote-endpoint = <&camss_trk3_ep>;
-			};
-		};
-	};
-};
-
-/* the stock default (non r3) sensor table shares gpio 115 as the reset line for all four */
-&tlmm {
-	cam-trk-reset-hog {
-		gpio-hog;
-		gpios = <115 GPIO_ACTIVE_HIGH>;
-		output-high;
-		line-name = "trk-reset";
 	};
 };

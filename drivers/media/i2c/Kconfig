@@ -676,6 +676,15 @@ config VIDEO_OV6710
 	  To compile this driver as a module, choose M here: the
 	  module will be called ov6710.
 
+config VIDEO_NEO3_OV7251
+	tristate "PICO Neo 3 tracking cameras (OV7251, no control port)"
+	depends on VIDEO_DEV && PM
+	select MEDIA_CONTROLLER
+	select VIDEO_V4L2_SUBDEV_API
+	help
+	  Sensor subdevice for the Neo 3's four tracking cameras, which
+	  are configured by a separate MCU instead of the SoC.
+
 config VIDEO_OV7251
 	tristate "OmniVision OV7251 sensor support"
 	help
