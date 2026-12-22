@@ -63,8 +63,6 @@
 		enable-gpios = <&tlmm 61 GPIO_ACTIVE_HIGH>;
 		vdda-supply = <&vreg_cam_vana>;
 		vdddo-supply = <&vreg_cam_vio>;
-		pinctrl-names = "default";
-		pinctrl-0 = <&cam_trk_mclk_default>, <&cam_trk_rst_default>;
 
 		port {
 			ov7251_trk2_ep: endpoint {
