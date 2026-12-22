@@ -63,6 +63,8 @@
 		enable-gpios = <&tlmm 61 GPIO_ACTIVE_HIGH>;
 		vdda-supply = <&vreg_cam_vana>;
 		vdddo-supply = <&vreg_cam_vio>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&cam_trk_mclk_default>, <&cam_trk_rst_default>;
 
 		port {
 			ov7251_trk2_ep: endpoint {
@@ -82,6 +84,8 @@
 		enable-gpios = <&tlmm 62 GPIO_ACTIVE_HIGH>;
 		vdda-supply = <&vreg_cam_vana>;
 		vdddo-supply = <&vreg_cam_vio>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&cam_trk_mclk_default>, <&cam_trk_rst_default>;
 
 		port {
 			ov7251_trk3_ep: endpoint {
@@ -101,6 +105,8 @@
 		enable-gpios = <&tlmm 131 GPIO_ACTIVE_HIGH>;
 		vdda-supply = <&vreg_cam_vana>;
 		vdddo-supply = <&vreg_cam_vio>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&cam_trk_mclk_default>, <&cam_trk_rst_default>;
 
 		port {
 			ov7251_trk4_ep: endpoint {
@@ -120,6 +126,8 @@
 		enable-gpios = <&tlmm 130 GPIO_ACTIVE_HIGH>;
 		vdda-supply = <&vreg_cam_vana>;
 		vdddo-supply = <&vreg_cam_vio>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&cam_trk_mclk_default>, <&cam_trk_rst_default>;
 
 		port {
 			ov7251_trk5_ep: endpoint {
@@ -168,39 +176,5 @@
 				remote-endpoint = <&ov7251_trk5_ep>;
 			};
 		};
-	};
-};
-
-/* bring-up probe: hold the four MCLKs and enable lines on so the buses can be scanned from userspace */
-&cci1 {
-	status = "okay";
-};
-
-&cci1_i2c1 {
-	clock-frequency = <400000>;
-};
-
-&tlmm {
-	cam-trk-en-hog {
-		gpio-hog;
-		gpios = <61 GPIO_ACTIVE_HIGH>, <62 GPIO_ACTIVE_HIGH>, <130 GPIO_ACTIVE_HIGH>, <131 GPIO_ACTIVE_HIGH>;
-		output-high;
-		line-name = "trk-en";
-	};
-};
-
-/ {
-	cam_trk_clk_hold: bus-cam-trk-clk {
-		compatible = "simple-pm-bus";
-		#address-cells = <1>;
-		#size-cells = <1>;
-		ranges;
-		clocks = <&camcc CAM_CC_MCLK2_CLK>, <&camcc CAM_CC_MCLK3_CLK>,
-			 <&camcc CAM_CC_MCLK4_CLK>, <&camcc CAM_CC_MCLK5_CLK>;
-		assigned-clocks = <&camcc CAM_CC_MCLK2_CLK>, <&camcc CAM_CC_MCLK3_CLK>,
-				  <&camcc CAM_CC_MCLK4_CLK>, <&camcc CAM_CC_MCLK5_CLK>;
-		assigned-clock-rates = <24000000>, <24000000>, <24000000>, <24000000>;
-		pinctrl-names = "default";
-		pinctrl-0 = <&cam_trk_mclk_default>;
 	};
 };
