@@ -407,6 +407,7 @@
 };
 
 #include "sm8250-pico-neo3-falconcv3-panel.dtsi"
+#include "sm8250-pico-neo3-falconcv3-cameras.dtsi"
 
 /*
  * QCA6390 Wi-Fi and Bluetooth, wired like the RB5 reference: pcie0, uart6, enables on 20 and 21.

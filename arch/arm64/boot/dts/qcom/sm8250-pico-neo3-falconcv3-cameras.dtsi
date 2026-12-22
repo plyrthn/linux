@@ -1,0 +1,172 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * The four OV7251 tracking cameras (6DoF), all on CCI0 master 1 at 0x71 to 0x74 (stock 0xe2 to 0xe8).
+ * Slots as in the stock tree: sensor2 on CSIPHY5 with MCLK3, sensor3 CSIPHY3 MCLK2, sensor4 CSIPHY2 MCLK4,
+ * sensor5 CSIPHY4 MCLK5; reset (enable) lines on gpio 61, 62, 131 and 130.
+ */
+
+&apps_rsc {
+	regulators-2 {
+		compatible = "qcom,pm8009-rpmh-regulators";
+		qcom,pmic-id = "f";
+
+		/* stock cam_vana (pm8009 l5, 2.8 to 3.0 V) and cam_vio (pm8009 l7, 1.8 V) */
+		vreg_l5f_cam_vana: ldo5 {
+			regulator-name = "vreg_l5f_cam_vana";
+			regulator-min-microvolt = <2800000>;
+			regulator-max-microvolt = <2800000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+
+		vreg_l7f_cam_vio: ldo7 {
+			regulator-name = "vreg_l7f_cam_vio";
+			regulator-min-microvolt = <1800000>;
+			regulator-max-microvolt = <1800000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+	};
+};
+
+&tlmm {
+	cam_trk_mclk_default: cam-trk-mclk-default-state {
+		pins = "gpio96", "gpio97", "gpio98", "gpio99";
+		function = "cam_mclk";
+		drive-strength = <16>;
+		bias-disable;
+	};
+
+	cam_trk_rst_default: cam-trk-rst-default-state {
+		pins = "gpio61", "gpio62", "gpio130", "gpio131";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-disable;
+		output-low;
+	};
+};
+
+&cci0 {
+	status = "okay";
+};
+
+&cci0_i2c1 {
+	clock-frequency = <400000>;
+	status = "okay";
+
+	camera@71 {
+		compatible = "ovti,ov7251";
+		reg = <0x71>;
+		clocks = <&camcc CAM_CC_MCLK3_CLK>;
+		clock-names = "xclk";
+		clock-frequency = <24000000>;
+		enable-gpios = <&tlmm 61 GPIO_ACTIVE_HIGH>;
+		vdda-supply = <&vreg_l5f_cam_vana>;
+		vddio-supply = <&vreg_l7f_cam_vio>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&cam_trk_mclk_default>, <&cam_trk_rst_default>;
+
+		port {
+			ov7251_trk2_ep: endpoint {
+				data-lanes = <1>;
+				link-frequencies = /bits/ 64 <444000000>;
+				remote-endpoint = <&camss_trk2_ep>;
+			};
+		};
+	};
+
+	camera@72 {
+		compatible = "ovti,ov7251";
+		reg = <0x72>;
+		clocks = <&camcc CAM_CC_MCLK2_CLK>;
+		clock-names = "xclk";
+		clock-frequency = <24000000>;
+		enable-gpios = <&tlmm 62 GPIO_ACTIVE_HIGH>;
+		vdda-supply = <&vreg_l5f_cam_vana>;
+		vddio-supply = <&vreg_l7f_cam_vio>;
+
+		port {
+			ov7251_trk3_ep: endpoint {
+				data-lanes = <1>;
+				link-frequencies = /bits/ 64 <444000000>;
+				remote-endpoint = <&camss_trk3_ep>;
+			};
+		};
+	};
+
+	camera@73 {
+		compatible = "ovti,ov7251";
+		reg = <0x73>;
+		clocks = <&camcc CAM_CC_MCLK4_CLK>;
+		clock-names = "xclk";
+		clock-frequency = <24000000>;
+		enable-gpios = <&tlmm 131 GPIO_ACTIVE_HIGH>;
+		vdda-supply = <&vreg_l5f_cam_vana>;
+		vddio-supply = <&vreg_l7f_cam_vio>;
+
+		port {
+			ov7251_trk4_ep: endpoint {
+				data-lanes = <1>;
+				link-frequencies = /bits/ 64 <444000000>;
+				remote-endpoint = <&camss_trk4_ep>;
+			};
+		};
+	};
+
+	camera@74 {
+		compatible = "ovti,ov7251";
+		reg = <0x74>;
+		clocks = <&camcc CAM_CC_MCLK5_CLK>;
+		clock-names = "xclk";
+		clock-frequency = <24000000>;
+		enable-gpios = <&tlmm 130 GPIO_ACTIVE_HIGH>;
+		vdda-supply = <&vreg_l5f_cam_vana>;
+		vddio-supply = <&vreg_l7f_cam_vio>;
+
+		port {
+			ov7251_trk5_ep: endpoint {
+				data-lanes = <1>;
+				link-frequencies = /bits/ 64 <444000000>;
+				remote-endpoint = <&camss_trk5_ep>;
+			};
+		};
+	};
+};
+
+&camss {
+	vdda-phy-supply = <&vreg_l5a_0p88>;
+	vdda-pll-supply = <&vreg_l9a_1p2>;
+	status = "okay";
+
+	ports {
+		port@5 {
+			camss_trk2_ep: endpoint {
+				clock-lanes = <7>;
+				data-lanes = <0>;
+				remote-endpoint = <&ov7251_trk2_ep>;
+			};
+		};
+
+		port@3 {
+			camss_trk3_ep: endpoint {
+				clock-lanes = <7>;
+				data-lanes = <0>;
+				remote-endpoint = <&ov7251_trk3_ep>;
+			};
+		};
+
+		port@2 {
+			camss_trk4_ep: endpoint {
+				clock-lanes = <7>;
+				data-lanes = <0>;
+				remote-endpoint = <&ov7251_trk4_ep>;
+			};
+		};
+
+		port@4 {
+			camss_trk5_ep: endpoint {
+				clock-lanes = <7>;
+				data-lanes = <0>;
+				remote-endpoint = <&ov7251_trk5_ep>;
+			};
+		};
+	};
+};
