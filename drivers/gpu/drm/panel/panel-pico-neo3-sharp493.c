@@ -511,7 +511,7 @@ static enum drm_panel_orientation neo3_get_orientation(struct drm_panel *panel)
 static int neo3_get_modes(struct drm_panel *panel, struct drm_connector *connector)
 {
 	/* slower rates stretch the front porch only, as the stock timings do */
-	static const int rates[] = { 120, 72 };
+	static const int rates[] = { 120 };
 	int i;
 
 	for (i = 0; i < ARRAY_SIZE(rates); i++) {
