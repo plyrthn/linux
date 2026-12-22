@@ -12,6 +12,7 @@
  * configuration given to the DSI host.
  */
 
+#include <linux/array_size.h>
 #include <linux/delay.h>
 #include <linux/gpio/consumer.h>
 #include <linux/module.h>
@@ -509,27 +510,36 @@ static enum drm_panel_orientation neo3_get_orientation(struct drm_panel *panel)
 
 static int neo3_get_modes(struct drm_panel *panel, struct drm_connector *connector)
 {
-	struct drm_display_mode *mode = drm_mode_duplicate(connector->dev, &panel_mode);
+	/* stock runs 72 and 90 Hz by stretching the vertical blank at the 120 Hz pixel clock */
+	static const int rates[] = { 72, 90, 120 };
+	int i;
 
-	if (!mode)
-		return -ENOMEM;
-	if (nodsc == 3)
-		mode->clock /= 3;
-	else if (nodsc == 4)
-		mode->clock = mode->clock * 3 / 2;
-	else if (nodsc)
-		mode->clock /= 2;
-	mode->type = DRM_MODE_TYPE_DRIVER | DRM_MODE_TYPE_PREFERRED;
-	drm_mode_set_name(mode);
-	drm_mode_probed_add(connector, mode);
+	for (i = 0; i < ARRAY_SIZE(rates); i++) {
+		struct drm_display_mode *mode = drm_mode_duplicate(connector->dev, &panel_mode);
+		int vtotal;
+
+		if (!mode)
+			return i ? i : -ENOMEM;
+		if (nodsc == 3)
+			mode->clock /= 3;
+		else if (nodsc == 4)
+			mode->clock = mode->clock * 3 / 2;
+		else if (nodsc)
+			mode->clock /= 2;
+		vtotal = DIV_ROUND_CLOSEST(mode->clock * 1000, mode->htotal * rates[i]);
+		mode->vtotal = vtotal;
+		mode->type = DRM_MODE_TYPE_DRIVER | (i == 0 ? DRM_MODE_TYPE_PREFERRED : 0);
+		drm_mode_set_name(mode);
+		drm_mode_probed_add(connector, mode);
+	}
 	/* an HMD panel: SteamVR's compositor only takes direct-mode displays flagged non-desktop */
 	connector->display_info.non_desktop = true;
 	drm_object_property_set_value(&connector->base,
 				      connector->dev->mode_config.non_desktop_property,
 				      connector->display_info.non_desktop);
-	connector->display_info.width_mm = mode->width_mm;
-	connector->display_info.height_mm = mode->height_mm;
-	return 1;
+	connector->display_info.width_mm = panel_mode.width_mm;
+	connector->display_info.height_mm = panel_mode.height_mm;
+	return ARRAY_SIZE(rates);
 }
 
 static const struct drm_panel_funcs neo3_panel_funcs = {
