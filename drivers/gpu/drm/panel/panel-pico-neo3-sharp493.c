@@ -510,8 +510,8 @@ static enum drm_panel_orientation neo3_get_orientation(struct drm_panel *panel)
 
 static int neo3_get_modes(struct drm_panel *panel, struct drm_connector *connector)
 {
-	/* the DPU timing engine ignores a stretched vtotal (vblank stays 120 Hz), so only the real rate is offered */
-	static const int rates[] = { 120 };
+	/* slower rates stretch the front porch only, as the stock timings do */
+	static const int rates[] = { 120, 90, 72 };
 	int i;
 
 	for (i = 0; i < ARRAY_SIZE(rates); i++) {
@@ -528,6 +528,8 @@ static int neo3_get_modes(struct drm_panel *panel, struct drm_connector *connect
 			mode->clock /= 2;
 		vtotal = DIV_ROUND_CLOSEST(mode->clock * 1000, mode->htotal * rates[i]);
 		mode->vtotal = vtotal;
+		mode->vsync_end = vtotal - VBP;
+		mode->vsync_start = mode->vsync_end - VSYNC;
 		mode->type = DRM_MODE_TYPE_DRIVER | (i == 0 ? DRM_MODE_TYPE_PREFERRED : 0);
 		drm_mode_set_name(mode);
 		drm_mode_probed_add(connector, mode);
