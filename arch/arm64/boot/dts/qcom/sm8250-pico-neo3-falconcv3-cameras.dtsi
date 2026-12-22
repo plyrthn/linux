@@ -69,7 +69,7 @@
 		port {
 			ov7251_trk2_ep: endpoint {
 				data-lanes = <1>;
-				link-frequencies = /bits/ 64 <444000000>;
+				link-frequencies = /bits/ 64 <240000000>;
 				remote-endpoint = <&camss_trk2_ep>;
 			};
 		};
@@ -88,7 +88,7 @@
 		port {
 			ov7251_trk3_ep: endpoint {
 				data-lanes = <1>;
-				link-frequencies = /bits/ 64 <444000000>;
+				link-frequencies = /bits/ 64 <240000000>;
 				remote-endpoint = <&camss_trk3_ep>;
 			};
 		};
@@ -107,7 +107,7 @@
 		port {
 			ov7251_trk4_ep: endpoint {
 				data-lanes = <1>;
-				link-frequencies = /bits/ 64 <444000000>;
+				link-frequencies = /bits/ 64 <240000000>;
 				remote-endpoint = <&camss_trk4_ep>;
 			};
 		};
@@ -126,7 +126,7 @@
 		port {
 			ov7251_trk5_ep: endpoint {
 				data-lanes = <1>;
-				link-frequencies = /bits/ 64 <444000000>;
+				link-frequencies = /bits/ 64 <240000000>;
 				remote-endpoint = <&camss_trk5_ep>;
 			};
 		};
