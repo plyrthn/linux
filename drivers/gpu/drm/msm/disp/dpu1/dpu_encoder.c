@@ -1469,6 +1469,18 @@ void dpu_encoder_switch_mode_by_idx(int mode_idx)
 		pr_warn_ratelimited("%s: failed to switch to mode %i (%s)\n", __func__, mode_idx, mode->name);
 }
 
+static struct drm_display_mode rate_mode;
+
+static void dpu_encoder_rate_work(struct work_struct *work)
+{
+	struct drm_display_mode *cm = dpu_encoder_find_connector_mode(&rate_mode);
+
+	if (cm)
+		dpu_encoder_schedule_timing_update(cm);
+}
+
+static DECLARE_DELAYED_WORK(rate_work, dpu_encoder_rate_work);
+
 static void dpu_encoder_virt_atomic_enable(struct drm_encoder *drm_enc,
 					struct drm_atomic_commit *state)
 {
@@ -1517,12 +1529,13 @@ static void dpu_encoder_virt_atomic_enable(struct drm_encoder *drm_enc,
 out:
 	mutex_unlock(&dpu_enc->enc_lock);
 
-	/* a full mode set leaves the 120 Hz vertical timing running; a slower mode needs the rate switch applied */
+	/*
+	 * a full mode set leaves the 120 Hz vertical timing running; a slower mode needs the rate switch,
+	 * once both DSI links and the panel are up (applied at once it corrupts the picture)
+	 */
 	if (!ret && cur_mode && drm_mode_vrefresh(cur_mode) < 110) {
-		struct drm_display_mode *cm = dpu_encoder_find_connector_mode(cur_mode);
-
-		if (cm)
-			dpu_encoder_schedule_timing_update(cm);
+		drm_mode_copy(&rate_mode, cur_mode);
+		mod_delayed_work(system_wq, &rate_work, msecs_to_jiffies(2000));
 	}
 }
 
