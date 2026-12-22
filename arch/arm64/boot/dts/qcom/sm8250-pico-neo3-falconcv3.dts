@@ -408,6 +408,7 @@
 
 #include "sm8250-pico-neo3-falconcv3-panel.dtsi"
 #include "sm8250-pico-neo3-falconcv3-cameras.dtsi"
+#include "sm8250-pico-neo3-falconcv3-station.dtsi"
 
 /*
  * QCA6390 Wi-Fi and Bluetooth, wired like the RB5 reference: pcie0, uart6, enables on 20 and 21.
@@ -417,6 +418,16 @@
 	regulators-1 {
 		compatible = "qcom,pm8150l-rpmh-regulators";
 		qcom,pmic-id = "c";
+
+		/* the controller station's supply (stock pm8150a_l5 node, 1.8 to 2.8 V, initial 1.8 V) */
+		vreg_l5c_1p8: ldo5 {
+			regulator-name = "vreg_l5c_1p8";
+			regulator-min-microvolt = <1800000>;
+			regulator-max-microvolt = <1800000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+			regulator-boot-on;
+			regulator-always-on;
+		};
 
 		/* The panel's backlight supply, "chahei-vdd" in the stock tree: ldoc10 (3.0 to 3.31 V), switched after the light is on. */
 		vreg_l10c_3p3: ldo10 {

@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * The controller station (stock "picovr,nordic" on SE19 / QUP2, chip select 0, up to 6 MHz,
+ * interrupt on gpio 11, rfic-io3 on gpio 6), the same part and bus as the PICO 4's. Here it is a
+ * plain spidev. Its supply is pm8150l l5, held on at its 1.8 V initial value.
+ */
+&gpi_dma2 {
+	status = "okay";
+};
+
+&qupv3_id_2 {
+	status = "okay";
+};
+
+&spi19 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&qup_spi19_data_clk>, <&qup_spi19_cs>;
+	status = "okay";
+
+	station@0 {
+		compatible = "linux,spidev";
+		reg = <0>;
+		spi-max-frequency = <6000000>;
+	};
+};
