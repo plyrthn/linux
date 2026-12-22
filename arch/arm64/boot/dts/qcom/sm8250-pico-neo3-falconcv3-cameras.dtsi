@@ -83,7 +83,7 @@
 		clocks = <&camcc CAM_CC_MCLK5_CLK>;
 		clock-names = "xclk";
 		clock-frequency = <24000000>;
-		enable-gpios = <&tlmm 130 GPIO_ACTIVE_LOW>;
+		enable-gpios = <&tlmm 130 GPIO_ACTIVE_HIGH>;
 		vdda-supply = <&vreg_cam_vana>;
 		vdddo-supply = <&vreg_cam_vio>;
 		pinctrl-names = "default";
@@ -173,7 +173,7 @@
 		clocks = <&camcc CAM_CC_MCLK2_CLK>;
 		clock-names = "xclk";
 		clock-frequency = <24000000>;
-		enable-gpios = <&tlmm 62 GPIO_ACTIVE_LOW>;
+		enable-gpios = <&tlmm 62 GPIO_ACTIVE_HIGH>;
 		vdda-supply = <&vreg_cam_vana>;
 		vdddo-supply = <&vreg_cam_vio>;
 		pinctrl-names = "default";
@@ -186,5 +186,15 @@
 				remote-endpoint = <&camss_trk3_ep>;
 			};
 		};
+	};
+};
+
+/* the stock default (non r3) sensor table shares gpio 115 as the reset line for all four */
+&tlmm {
+	cam-trk-reset-hog {
+		gpio-hog;
+		gpios = <115 GPIO_ACTIVE_HIGH>;
+		output-high;
+		line-name = "trk-reset";
 	};
 };
