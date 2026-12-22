@@ -54,47 +54,7 @@
 	clock-frequency = <400000>;
 	status = "okay";
 
-	camera@71 {
-		compatible = "ovti,ov7251";
-		reg = <0x71>;
-		clocks = <&camcc CAM_CC_MCLK3_CLK>;
-		clock-names = "xclk";
-		clock-frequency = <24000000>;
-		enable-gpios = <&tlmm 61 GPIO_ACTIVE_HIGH>;
-		vdda-supply = <&vreg_cam_vana>;
-		vdddo-supply = <&vreg_cam_vio>;
-		pinctrl-names = "default";
-		pinctrl-0 = <&cam_trk_mclk_default>, <&cam_trk_rst_default>;
 
-		port {
-			ov7251_trk2_ep: endpoint {
-				data-lanes = <1>;
-				link-frequencies = /bits/ 64 <240000000>;
-				remote-endpoint = <&camss_trk2_ep>;
-			};
-		};
-	};
-
-	camera@72 {
-		compatible = "ovti,ov7251";
-		reg = <0x72>;
-		clocks = <&camcc CAM_CC_MCLK2_CLK>;
-		clock-names = "xclk";
-		clock-frequency = <24000000>;
-		enable-gpios = <&tlmm 62 GPIO_ACTIVE_HIGH>;
-		vdda-supply = <&vreg_cam_vana>;
-		vdddo-supply = <&vreg_cam_vio>;
-		pinctrl-names = "default";
-		pinctrl-0 = <&cam_trk_mclk_default>, <&cam_trk_rst_default>;
-
-		port {
-			ov7251_trk3_ep: endpoint {
-				data-lanes = <1>;
-				link-frequencies = /bits/ 64 <240000000>;
-				remote-endpoint = <&camss_trk3_ep>;
-			};
-		};
-	};
 
 	camera@73 {
 		compatible = "ovti,ov7251";
@@ -123,7 +83,7 @@
 		clocks = <&camcc CAM_CC_MCLK5_CLK>;
 		clock-names = "xclk";
 		clock-frequency = <24000000>;
-		enable-gpios = <&tlmm 130 GPIO_ACTIVE_HIGH>;
+		enable-gpios = <&tlmm 130 GPIO_ACTIVE_LOW>;
 		vdda-supply = <&vreg_cam_vana>;
 		vdddo-supply = <&vreg_cam_vio>;
 		pinctrl-names = "default";
@@ -174,6 +134,56 @@
 				clock-lanes = <7>;
 				data-lanes = <0>;
 				remote-endpoint = <&ov7251_trk5_ep>;
+			};
+		};
+	};
+};
+
+&cci1 {
+	status = "okay";
+};
+
+&cci1_i2c1 {
+	clock-frequency = <400000>;
+
+	camera@71 {
+		compatible = "ovti,ov7251";
+		reg = <0x71>;
+		clocks = <&camcc CAM_CC_MCLK3_CLK>;
+		clock-names = "xclk";
+		clock-frequency = <24000000>;
+		enable-gpios = <&tlmm 61 GPIO_ACTIVE_HIGH>;
+		vdda-supply = <&vreg_cam_vana>;
+		vdddo-supply = <&vreg_cam_vio>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&cam_trk_mclk_default>, <&cam_trk_rst_default>;
+
+		port {
+			ov7251_trk2_ep: endpoint {
+				data-lanes = <1>;
+				link-frequencies = /bits/ 64 <240000000>;
+				remote-endpoint = <&camss_trk2_ep>;
+			};
+		};
+	};
+
+	camera@72 {
+		compatible = "ovti,ov7251";
+		reg = <0x72>;
+		clocks = <&camcc CAM_CC_MCLK2_CLK>;
+		clock-names = "xclk";
+		clock-frequency = <24000000>;
+		enable-gpios = <&tlmm 62 GPIO_ACTIVE_LOW>;
+		vdda-supply = <&vreg_cam_vana>;
+		vdddo-supply = <&vreg_cam_vio>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&cam_trk_mclk_default>, <&cam_trk_rst_default>;
+
+		port {
+			ov7251_trk3_ep: endpoint {
+				data-lanes = <1>;
+				link-frequencies = /bits/ 64 <240000000>;
+				remote-endpoint = <&camss_trk3_ep>;
 			};
 		};
 	};
