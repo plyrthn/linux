@@ -510,8 +510,8 @@ static enum drm_panel_orientation neo3_get_orientation(struct drm_panel *panel)
 
 static int neo3_get_modes(struct drm_panel *panel, struct drm_connector *connector)
 {
-	/* stock runs 72 and 90 Hz by stretching the vertical blank at the 120 Hz pixel clock */
-	static const int rates[] = { 72, 90, 120 };
+	/* the DPU timing engine ignores a stretched vtotal (vblank stays 120 Hz), so only the real rate is offered */
+	static const int rates[] = { 120 };
 	int i;
 
 	for (i = 0; i < ARRAY_SIZE(rates); i++) {
