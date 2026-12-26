@@ -347,7 +347,11 @@ void msm_devfreq_active(struct msm_gpu *gpu)
 	 * interval, then we won't meet the threshold of busyness for
 	 * the governor to ramp up the freq.. so give some boost
 	 */
-	if (idle_time > msm_devfreq_profile.polling_ms) {
+	/*
+	 * idle_time only moves when the idle work ran (target_freq set), without
+	 * that check back to back frames boost on every submit
+	 */
+	if (target_freq && idle_time > msm_devfreq_profile.polling_ms) {
 		msm_devfreq_boost(gpu, 2);
 	}
 }
