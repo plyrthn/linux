@@ -2,7 +2,8 @@
 /*
  * The controller station (stock "picovr,nordic" on SE19 / QUP2, chip select 0, up to 6 MHz,
  * interrupt on gpio 11, rfic-io3 on gpio 6), the same part and bus as the PICO 4's. Here it is a
- * plain spidev. Its supply is pm8150l l5, held on at its 1.8 V initial value.
+ * plain spidev. Its supply is pm8150l l5, switched by the station-power
+ * output below (/sys/bus/platform/devices/station-power/state), the vendor spidev's power ioctl.
  */
 &gpi_dma2 {
 	status = "okay";
@@ -21,5 +22,12 @@
 		compatible = "linux,spidev";
 		reg = <0>;
 		spi-max-frequency = <6000000>;
+	};
+};
+
+/ {
+	station-power {
+		compatible = "regulator-output";
+		vout-supply = <&vreg_l5c_1p8>;
 	};
 };

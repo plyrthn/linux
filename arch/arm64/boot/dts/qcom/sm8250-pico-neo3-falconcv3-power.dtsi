@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * PM8150B: its ADC (USB input, battery voltage and the IPD slider on GPIO 1, the stock tree's
+ * "gpio1_adc") and the battery level and charger state read from its fuel gauge and charger.
+ */
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/iio/adc/qcom,spmi-vadc.h>
+#include <dt-bindings/usb/pd.h>
+
+&pm8150b_adc {
+	channel@7 {
+		reg = <ADC5_USB_IN_I>;
+		qcom,pre-scaling = <1 1>;
+		label = "usb_in_i_uv";
+	};
+
+	channel@8 {
+		reg = <ADC5_USB_IN_V_16>;
+		qcom,pre-scaling = <1 16>;
+		label = "usb_in_v_div_16";
+	};
+
+	channel@84 {
+		reg = <ADC5_VBAT_SNS>;
+		qcom,pre-scaling = <1 3>;
+		label = "vbat_sns";
+	};
+
+	channel@10 {
+		reg = <0x10>;
+		qcom,pre-scaling = <1 1>;
+		label = "gpio1_adc";
+	};
+};
+
+&pm8150b_gpios {
+	pinctrl-names = "default";
+	pinctrl-0 = <&ipd_adc_default>;
+
+	ipd_adc_default: ipd-adc-default-state {
+		pins = "gpio1";
+		function = "normal";
+		bias-high-impedance;
+	};
+};
+
+&spmi_bus {
+	pmic@2 {
+		battery@4000 {
+			compatible = "pico,falconcv3-pm8150b-battery";
+			reg = <0x4000>, <0x1000>, <0x1300>;
+			io-channels = <&pm8150b_adc ADC5_VBAT_SNS>;
+			io-channel-names = "vbat";
+		};
+	};
+};
+
+/* Powers the IPD slider's sensor (the stock "ipd-control"). */
+&tlmm {
+	ipd-control-hog {
+		gpio-hog;
+		gpios = <126 GPIO_ACTIVE_HIGH>;
+		output-high;
+		line-name = "ipd-control";
+	};
+};
+
+/*
+ * The USB-C port as a sink that negotiates power: 5 V first, 9 V when the charger offers it (the stock
+ * tree's contracts). Data is device only (the USB gadget), high speed.
+ */
+&pm8150b_typec {
+	vdd-pdphy-supply = <&vreg_l2a_3p1>;
+	vdd-vbus-supply = <&pm8150b_vbus>;
+	status = "okay";
+
+	connector {
+		compatible = "usb-c-connector";
+		power-role = "sink";
+		data-role = "device";
+		self-powered;
+		sink-pdos = <PDO_FIXED(5000, 3000, PDO_FIXED_USB_COMM)
+			     PDO_FIXED(9000, 3000, PDO_FIXED_USB_COMM)>;
+		op-sink-microwatt = <15000000>;
+	};
+};
+
+&pm8150b_vbus {
+	regulator-min-microamp = <500000>;
+	regulator-max-microamp = <3000000>;
+	status = "okay";
+};
