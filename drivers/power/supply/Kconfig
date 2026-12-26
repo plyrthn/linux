@@ -745,6 +745,12 @@ config CHARGER_MT6370
 	  This driver can also be built as a module. If so, the module
 	  will be called "mt6370-charger".
 
+config BATTERY_NEO3_PM8150B
+	tristate "Neo 3 Link battery level from PM8150B"
+	depends on MFD_SPMI_PMIC && IIO
+	help
+	  Reports the battery level and charger state of the Neo 3 Link.
+
 config CHARGER_QCOM_SMBB
 	tristate "Qualcomm Switch-Mode Battery Charger and Boost"
 	depends on MFD_SPMI_PMIC || COMPILE_TEST
